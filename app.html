@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEE Intelligence — App</title>
+  <meta name="description" content="Full client-side JEE Intelligence web app styled after thehsiddarth.com. Runs 100% on the web with zero backend required." />
+  <meta name="theme-color" content="#111311" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111311;
+      --surface: #171a17;
+      --surface-2: #1d211d;
+      --text: #f2f1eb;
+      --muted: #a8aca2;
+      --line: #343a34;
+      --accent: #b8f36a;
+      --accent-2: #d8ff9c;
+      --warm: #f0e5c8;
+      --danger: #f08a7a;
+      --amber: #f2c96b;
+      --cyan: #82e2dc;
+      --radius: 16px;
+      --mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f3f2ec;
+      --surface: #ffffff;
+      --surface-2: #e9e9e2;
+      --text: #151713;
+      --muted: #656a61;
+      --line: #d5d7cd;
+      --accent: #386b13;
+      --accent-2: #274e0e;
+      --warm: #292c27;
+      --danger: #b42318;
+      --amber: #9a6700;
+      --cyan: #0b6e68;
+    }
+
+    * { box-sizing: border-box; }
+    html { overflow-x: clip; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100dvh;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    ::selection { background: var(--accent); color: #10120f; }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      z-index: 5;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #11150e; border-color: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-2); }
+    .btn-danger { border-color: color-mix(in srgb, var(--danger) 50%, transparent); color: var(--danger); }
+    .btn-sm { padding: 6px 12px; font-size: 11.5px; }
+
+    .label {
+      display: block;
+      font: 500 10.5px var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { resize: vertical; min-height: 110px; font-family: var(--mono); font-size: 12.5px; }
+    .mono { font-family: var(--mono); }
+
+    /* Auth Gate */
+    .auth-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 10px 12px 0 var(--surface-2);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+      display: grid; place-items: center; font: 500 11px var(--mono); color: var(--accent);
+    }
+    .auth-card h1 { font-size: 28px; letter-spacing: -0.04em; margin: 0 0 6px; line-height: 1.05; }
+    .auth-card h1 em { font-family: var(--serif); font-weight: 400; color: var(--warm); }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
+      padding: 4px; margin: 18px 0;
+    }
+    .auth-tab {
+      border: 0; background: transparent; padding: 8px; border-radius: 999px;
+      font: 500 11.5px var(--mono); color: var(--muted); cursor: pointer;
+    }
+    .auth-tab.active { background: var(--surface-2); color: var(--text); }
+    .field { margin-bottom: 14px; }
+    .notice {
+      border: 1px solid var(--line); background: var(--bg); border-radius: 10px;
+      padding: 10px 12px; font-size: 12px; color: var(--muted); margin-bottom: 14px;
+    }
+    .notice.err { border-color: var(--danger); color: var(--danger); }
+    .notice.ok { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+    .strength-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+    .strength-bar span { height: 3px; border-radius: 99px; background: var(--line); }
+
+    /* App Shell */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      min-height: 100dvh;
+    }
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+    }
+    .nav-list { display: grid; gap: 4px; margin-top: 20px; overflow-y: auto; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; border: 1px solid transparent; background: transparent;
+      padding: 9px 12px; border-radius: 10px; text-align: left;
+      font: 400 12.5px var(--mono); color: var(--muted); cursor: pointer;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+      color: var(--accent);
+    }
+    .user-box {
+      border-top: 1px solid var(--line); padding-top: 14px; margin-top: 12px;
+      font-size: 12px;
+    }
+    .main-col { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 24px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .content { max-width: 1080px; width: 100%; margin: 0 auto; padding: 28px 24px 64px; }
+
+    /* Cards & Layout */
+    .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; margin-bottom: 24px; }
+    .page-head .eyebrow { font: 500 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 6px; }
+    .page-head h2 { font-size: clamp(26px, 3.6vw, 38px); letter-spacing: -0.04em; margin: 0; line-height: 1; }
+    .page-head h2 em { font-family: var(--serif); font-weight: 400; color: var(--warm); }
+    .page-head p { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .kpi-label { font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .kpi-val { font: 500 28px var(--mono); margin: 8px 0 2px; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .badge {
+      display: inline-block; font: 500 10px var(--mono); letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--line); color: var(--muted);
+    }
+    .badge.ok { border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .badge.err { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+    .badge.warn { border-color: color-mix(in srgb, var(--amber) 55%, transparent); color: var(--amber); }
+
+    .bar-track { height: 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
+    .bar-fill.danger { background: var(--danger); }
+    .bar-fill.cyan { background: var(--cyan); }
+
+    .option-btn {
+      width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left;
+      padding: 13px 15px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--bg); cursor: pointer; font-size: 14px; transition: border-color 0.15s;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--muted); }
+    .option-btn.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .opt-key {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px;
+      border: 1px solid var(--line); display: grid; place-items: center;
+      font: 500 11px var(--mono); color: var(--muted);
+    }
+    .option-btn.selected .opt-key { border-color: var(--accent); color: var(--accent); }
+
+    .step-row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--bg); font: 400 12px var(--mono); margin-bottom: 8px;
+    }
+    .step-row.ok { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+    .step-row.err { border-color: var(--danger); }
+
+    .chat-box {
+      height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+      padding: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    }
+    .msg { max-width: 86%; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.55; }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #11150e; font-weight: 500; }
+    .msg.ai { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--surface); cursor: pointer; display: inline-grid; place-items: center;
+    }
+    .mobile-only { display: none; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed; left: 0; top: 0; bottom: 0; width: 260px; z-index: 60;
+        transform: translateX(-100%); transition: transform 0.2s;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-only { display: inline-grid; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .content { padding: 20px 14px 48px; }
+    }
+    @media (max-width: 520px) { .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- AUTH VIEW -->
+  <div id="authView" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">JI</span>
+          <span>jee intelligence</span>
+        </a>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="index.html" class="mono" style="font-size:11px;color:var(--muted);">← home</a>
+          <button class="icon-btn" id="themeToggleAuth" type="button" title="Toggle theme">◐</button>
+        </div>
+      </div>
+
+      <h1>Understand your <em>mind</em>.</h1>
+      <p style="font-size:13px;color:var(--muted);margin:0;">100% web-based study intelligence workspace. No server required.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-auth-tab="signin" type="button">sign in</button>
+        <button class="auth-tab" data-auth-tab="signup" type="button">create account</button>
+      </div>
+
+      <div id="authNotice" class="notice">
+        Checking sync mode...
+      </div>
+
+      <form id="signinForm">
+        <div class="field">
+          <label class="label" for="siEmail">Email Address</label>
+          <input class="input" id="siEmail" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label class="label" for="siPass">Password</label>
+          <input class="input" id="siPass" type="password" required placeholder="Enter your password" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" type="submit">Sign In to Workspace →</button>
+        <p style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 0;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">
+          <button type="button" id="forgotBtn" style="background:none;border:0;color:var(--accent);cursor:pointer;font-family:var(--mono);font-size:11.5px;">Forgot password?</button>
+          <button type="button" id="toggleCloudAuthBtn" style="background:none;border:0;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:11.5px;text-decoration:underline;">Cloud sync settings</button>
+        </p>
+      </form>
+
+      <div id="authCloudBox" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line);">
+        <div class="field">
+          <label class="label" for="acProvider">Sync Provider</label>
+          <select class="select" id="acProvider">
+            <option value="local">Local Only (this device only)</option>
+            <option value="supabase">Supabase Cloud (recommended for web sync)</option>
+            <option value="fastapi">Cloudflare D1 / FastAPI Cloud</option>
+          </select>
+        </div>
+        <div id="acSupabaseFields" class="hidden">
+          <div class="field"><label class="label" for="acSupaUrl">Supabase Project URL</label><input class="input mono" id="acSupaUrl" placeholder="https://xxxx.supabase.co" /></div>
+          <div class="field"><label class="label" for="acSupaKey">Supabase Public Anon Key</label><input class="input mono" id="acSupaKey" placeholder="eyJ..." /></div>
+        </div>
+        <div id="acFastapiFields" class="hidden">
+          <div class="field"><label class="label" for="acFastapiUrl">FastAPI Base URL</label><input class="input mono" id="acFastapiUrl" placeholder="https://jee-api.onrender.com/api/v1" /></div>
+        </div>
+        <button class="btn btn-sm" id="saveAuthCloudBtn" type="button" style="width:100%;">Save Cloud Config</button>
+      </div>
+
+      <form id="signupForm" class="hidden">
+        <div class="field">
+          <label class="label" for="suName">Full Name</label>
+          <input class="input" id="suName" type="text" required placeholder="H. Siddarth" />
+        </div>
+        <div class="field">
+          <label class="label" for="suEmail">Email Address</label>
+          <input class="input" id="suEmail" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label class="label" for="suPass">Password (min 8 chars)</label>
+          <input class="input" id="suPass" type="password" required placeholder="Create a strong password" />
+          <div class="strength-bar" id="strengthBar"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="field">
+          <label class="label" for="suConfirm">Confirm Password</label>
+          <input class="input" id="suConfirm" type="password" required placeholder="Re-enter password" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" type="submit">Create Local Account →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 6px;">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">JI</span>
+          <span>jee intel</span>
+        </a>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" type="button">×</button>
+      </div>
+
+      <nav class="nav-list" aria-label="Workspace modules">
+        <button class="nav-btn active" data-view="dashboard" type="button"><span>dashboard</span><span>01</span></button>
+        <button class="nav-btn" data-view="practice" type="button"><span>practice arena</span><span>02</span></button>
+        <button class="nav-btn" data-view="solution" type="button"><span>solution lab</span><span>03</span></button>
+        <button class="nav-btn" data-view="mistake" type="button"><span>mistake dna</span><span>04</span></button>
+        <button class="nav-btn" data-view="performance" type="button"><span>performance</span><span>05</span></button>
+        <button class="nav-btn" data-view="mentor" type="button"><span>ai mentor</span><span>06</span></button>
+        <button class="nav-btn" data-view="syllabus" type="button"><span>knowledge base</span><span>07</span></button>
+        <button class="nav-btn" data-view="settings" type="button"><span>settings &amp; data</span><span>08</span></button>
+      </nav>
+
+      <div class="user-box">
+        <div style="font-weight:600;" id="sideUserName">Student</div>
+        <div class="mono" style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;" id="sideUserEmail"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn btn-sm" id="signOutBtn" type="button" style="flex:1;">Sign out</button>
+          <a class="btn btn-sm" href="index.html">Home</a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" type="button">≡</button>
+          <span class="mono" style="font-size:11.5px;color:var(--muted);" id="syncPill">
+            <span style="color:var(--amber);">●</span> local only · zero fabricated stats
+          </span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-sm" id="quickPracticeBtn" type="button">Practice</button>
+          <button class="icon-btn" id="themeToggleApp" type="button" title="Toggle theme">◐</button>
+        </div>
+      </header>
+
+      <main class="content" id="viewRoot"></main>
+    </div>
+  </div>
+
+  <script src="cloud-config.js"></script>
+  <script>
+    (() => {
+      // ---------- Theme ----------
+      const root = document.documentElement;
+      const applyTheme = (t) => {
+        if (t === "light") root.setAttribute("data-theme", "light");
+        else root.removeAttribute("data-theme");
+      };
+      applyTheme(localStorage.getItem("ji_theme") || "dark");
+      const toggleTheme = () => {
+        const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+        localStorage.setItem("ji_theme", next);
+        applyTheme(next);
+      };
+      document.getElementById("themeToggleAuth").addEventListener("click", toggleTheme);
+      document.getElementById("themeToggleApp").addEventListener("click", toggleTheme);
+
+      // ---------- Curated Question Bank (Original Curated Practice — NOT official PYQs) ----------
+      const QUESTIONS = [
+        { id:"JI-PHY-001", subject:"Physics", chapter:"Kinematics", topic:"Motion in 1D", level:"jee_main", type:"numerical", difficulty:2.0, expectedTime:90, prompt:"A particle starts from rest with constant acceleration a = 4 m/s². What distance (in m) does it travel in 5 s?", answer:"50", tol:0.05, solution:"Using s = ut + ½at² with u = 0, a = 4, t = 5: s = 0.5 × 4 × 25 = 50 m." },
+        { id:"JI-PHY-002", subject:"Physics", chapter:"Kinematics", topic:"Projectile Motion", level:"jee_main", type:"mcq_single", difficulty:2.5, expectedTime:120, prompt:"A projectile is launched at 20 m/s at 30° above the horizontal (g = 10 m/s²). What is its maximum height?", options:[["A","5 m"],["B","10 m"],["C","15 m"],["D","20 m"]], answer:"A", solution:"H = u² sin²θ / (2g) = (400 × 0.25) / 20 = 5 m." },
+        { id:"JI-PHY-003", subject:"Physics", chapter:"Laws of Motion", topic:"Friction", level:"jee_main", type:"numerical", difficulty:2.2, expectedTime:110, prompt:"A 5 kg block rests on a rough floor (μs = 0.4, μk = 0.3, g = 10 m/s²). If a 30 N horizontal force is applied, find its acceleration (m/s²).", answer:"3", tol:0.05, solution:"Max static friction = 0.4 × 50 = 20 N < 30 N, so it slides. Kinetic friction = 15 N. a = (30 − 15) / 5 = 3 m/s²." },
+        { id:"JI-PHY-004", subject:"Physics", chapter:"Work, Energy & Power", topic:"Spring Energy", level:"jee_main", type:"numerical", difficulty:2.3, expectedTime:100, prompt:"A spring (k = 200 N/m) is compressed by 0.2 m. What elastic potential energy (in Joules) is stored?", answer:"4", tol:0.05, solution:"U = ½kx² = 0.5 × 200 × 0.04 = 4 J." },
+        { id:"JI-PHY-005", subject:"Physics", chapter:"Rotational Motion", topic:"Rolling", level:"jee_advanced", type:"mcq_single", difficulty:3.6, expectedTime:180, prompt:"A uniform solid sphere rolls without slipping down an incline of height h. Its translational speed at the bottom is:", options:[["A","√(2gh)"],["B","√(10gh / 7)"],["C","√(4gh / 3)"],["D","√(gh)"]], answer:"B", solution:"Mgh = ½Mv² + ½(2/5 MR²)(v/R)² = (7/10)Mv² → v = √(10gh/7)." },
+        { id:"JI-PHY-006", subject:"Physics", chapter:"Current Electricity", topic:"DC Circuits", level:"jee_main", type:"numerical", difficulty:2.4, expectedTime:120, prompt:"Resistors 6 Ω and 3 Ω in parallel are connected in series with 4 Ω across a 12 V battery. Find total current (in A).", answer:"2", tol:0.05, solution:"Parallel Rp = (6×3)/(6+3) = 2 Ω. Req = 2 + 4 = 6 Ω. I = 12/6 = 2 A." },
+        { id:"JI-PHY-007", subject:"Physics", chapter:"Modern Physics", topic:"Photoelectric Effect", level:"jee_main", type:"numerical", difficulty:2.1, expectedTime:90, prompt:"Light of photon energy 5.2 eV hits a metal with work function φ = 2.0 eV. Find the stopping potential (in V).", answer:"3.2", tol:0.05, solution:"eVs = hν − φ = 5.2 − 2.0 = 3.2 eV → Vs = 3.2 V." },
+        { id:"JI-PHY-008", subject:"Physics", chapter:"Electrostatics", topic:"Gauss's Law", level:"jee_advanced", type:"mcq_multi", difficulty:3.8, expectedTime:210, prompt:"For an isolated conducting spherical shell (radius R) carrying charge +Q uniformly, select ALL correct statements:", options:[["A","Electric field for r < R is zero."],["B","Electric potential for r < R equals kQ/R."],["C","Electric potential for r < R is zero."],["D","Field just outside surface is kQ/R² radially outward."]], answer:["A","B","D"], solution:"Inside a conducting shell E = 0, so V is constant and equals surface potential kQ/R. Just outside, E = kQ/R² outward." },
+        { id:"JI-CHE-001", subject:"Chemistry", chapter:"Mole Concept", topic:"Stoichiometry", level:"jee_main", type:"numerical", difficulty:2.0, expectedTime:100, prompt:"How many moles of H₂O form when 2 mol H₂ react completely with 3 mol O₂ (2H₂ + O₂ → 2H₂O)?", answer:"2", tol:0.02, solution:"2 mol H₂ need 1 mol O₂. H₂ is limiting and produces 2 mol H₂O." },
+        { id:"JI-CHE-002", subject:"Chemistry", chapter:"Equilibrium", topic:"Ionic Equilibrium", level:"jee_main", type:"numerical", difficulty:2.2, expectedTime:90, prompt:"What is the pH of a 0.001 M aqueous solution of strong acid HCl at 298 K?", answer:"3", tol:0.05, solution:"[H⁺] = 10⁻³ M → pH = −log₁₀(10⁻³) = 3." },
+        { id:"JI-CHE-003", subject:"Chemistry", chapter:"Chemical Kinetics", topic:"First Order", level:"jee_main", type:"numerical", difficulty:2.6, expectedTime:120, prompt:"A first-order reaction has half-life 20 min. What percentage of reactant remains after 60 min?", answer:"12.5", tol:0.1, solution:"60 min = 3 half-lives. Remaining = (1/2)³ × 100% = 12.5%." },
+        { id:"JI-CHE-004", subject:"Chemistry", chapter:"General Organic Chemistry", topic:"Aromaticity", level:"jee_advanced", type:"mcq_single", difficulty:3.4, expectedTime:150, prompt:"Which species is aromatic by Hückel's (4n + 2)π rule?", options:[["A","Cyclobutadiene (C₄H₄)"],["B","Cyclopentadienyl anion (C₅H₅⁻)"],["C","Cyclopentadienyl cation (C₅H₅⁺)"],["D","Cyclooctatetraene (C₈H₈)"]], answer:"B", solution:"Cyclopentadienyl anion is cyclic, planar, conjugated, with 6π electrons (n = 1)." },
+        { id:"JI-CHE-005", subject:"Chemistry", chapter:"Chemical Bonding", topic:"VSEPR Theory", level:"jee_main", type:"mcq_single", difficulty:2.4, expectedTime:90, prompt:"According to VSEPR theory, what is the molecular geometry of XeF₄?", options:[["A","Tetrahedral"],["B","See-saw"],["C","Square planar"],["D","Trigonal bipyramidal"]], answer:"C", solution:"4 bond pairs + 2 lone pairs (sp³d²). Lone pairs sit axially → square planar." },
+        { id:"JI-MAT-001", subject:"Mathematics", chapter:"Algebra", topic:"Quadratics", level:"jee_main", type:"numerical", difficulty:2.1, expectedTime:90, prompt:"If α and β are roots of 2x² − 10x + 6 = 0, find α² + β².", answer:"19", tol:0.05, solution:"α + β = 5, αβ = 3 → α² + β² = 25 − 6 = 19." },
+        { id:"JI-MAT-002", subject:"Mathematics", chapter:"Calculus", topic:"Limits", level:"jee_main", type:"numerical", difficulty:2.2, expectedTime:90, prompt:"Evaluate lim (x → 0) [sin(5x) / x].", answer:"5", tol:0.05, solution:"Rewrite as 5 · lim(x→0) [sin(5x)/(5x)] = 5." },
+        { id:"JI-MAT-003", subject:"Mathematics", chapter:"Calculus", topic:"Definite Integration", level:"jee_main", type:"numerical", difficulty:2.7, expectedTime:120, prompt:"Evaluate ∫₀² (3x² + 2x) dx.", answer:"12", tol:0.05, solution:"Antiderivative is x³ + x². From 0 to 2: (8 + 4) − 0 = 12." },
+        { id:"JI-MAT-004", subject:"Mathematics", chapter:"Vectors", topic:"Dot Product", level:"jee_main", type:"numerical", difficulty:2.3, expectedTime:90, prompt:"If a = 2i − 3j + k and b = i + 2j + 4k, find a · b.", answer:"0", tol:0.05, solution:"a · b = 2(1) + (−3)(2) + 1(4) = 0 (orthogonal)." },
+        { id:"JI-MAT-005", subject:"Mathematics", chapter:"Probability", topic:"Conditional Probability", level:"jee_advanced", type:"mcq_single", difficulty:3.5, expectedTime:150, prompt:"Two fair dice are rolled. What is P(sum = 8 | at least one die shows 4)?", options:[["A","1/11"],["B","1/6"],["C","2/11"],["D","5/36"]], answer:"A", solution:"11 equally likely outcomes have at least one 4; only (4,4) sums to 8 → 1/11." },
+        // --- Class 12 & JEE Advanced Exclusive Additions ---
+        { id:"JI-PHY-009", subject:"Physics", chapter:"Alternating Current", topic:"LCR Resonance", level:"jee_main", type:"numerical", difficulty:2.8, expectedTime:120, prompt:"A series LCR circuit has L = 0.25 H and C = 16 μF. Find its resonant angular frequency ω₀ (in rad/s).", answer:"500", tol:0.5, solution:"ω₀ = 1/√(LC) = 1/√(0.25 × 16 × 10⁻⁶) = 1/√(4 × 10⁻⁶) = 1/(2 × 10⁻³) = 500 rad/s." },
+        { id:"JI-PHY-010", subject:"Physics", chapter:"Radioactivity & Nuclear Decay", topic:"Decay Law", level:"jee_advanced", type:"numerical", difficulty:3.6, expectedTime:150, prompt:"A radioactive sample has decay constant λ = 0.1 s⁻¹. What is its mean lifetime τ (in seconds)?", answer:"10", tol:0.05, solution:"Mean life τ = 1/λ = 1/0.1 = 10 s (note: t₁/₂ = τ ln 2 ≈ 6.93 s)." },
+        { id:"JI-PHY-011", subject:"Physics", chapter:"Errors & Experiments", topic:"Error Propagation", level:"jee_advanced", type:"numerical", difficulty:3.2, expectedTime:110, prompt:"In a simple pendulum experiment, g = 4π²L/T². If maximum errors in L and T are 1% and 2% respectively, what is the maximum percentage error in g?", answer:"5", tol:0.05, solution:"Δg/g = ΔL/L + 2(ΔT/T) = 1% + 2(2%) = 5%." },
+        { id:"JI-CHE-006", subject:"Chemistry", chapter:"Solutions & Colligative Properties", topic:"van 't Hoff Factor", level:"jee_main", type:"numerical", difficulty:2.7, expectedTime:110, prompt:"Assuming 100% dissociation in dilute aqueous solution, what is the van 't Hoff factor (i) of K₄[Fe(CN)₆]?", answer:"5", tol:0.05, solution:"K₄[Fe(CN)₆] → 4 K⁺ + [Fe(CN)₆]⁴⁻ yields 5 ions per formula unit, so i = 5." },
+        { id:"JI-CHE-007", subject:"Chemistry", chapter:"Solid State", topic:"FCC Lattice", level:"jee_advanced", type:"numerical", difficulty:3.3, expectedTime:120, prompt:"How many effective atoms (Z) are present per unit cell of a face-centered cubic (FCC) crystal lattice?", answer:"4", tol:0.01, solution:"Z = (8 corners × 1/8) + (6 faces × 1/2) = 1 + 3 = 4." },
+        { id:"JI-CHE-008", subject:"Chemistry", chapter:"Coordination Compounds", topic:"Magnetic Moment", level:"jee_advanced", type:"mcq_single", difficulty:3.5, expectedTime:140, prompt:"For the low-spin complex ion [Fe(CN)₆]³⁻ (CN⁻ is a strong-field ligand), how many unpaired electrons are present on Fe³⁺?", options:[["A","0"],["B","1"],["C","3"],["D","5"]], answer:"B", solution:"Fe³⁺ is d⁵. Strong-field CN⁻ pairs electrons in t₂g⁵ e_g⁰, leaving 1 unpaired electron (μ ≈ 1.73 BM)." },
+        { id:"JI-MAT-006", subject:"Mathematics", chapter:"Matrices & Determinants", topic:"Determinant Properties", level:"jee_main", type:"numerical", difficulty:2.8, expectedTime:120, prompt:"If A is a 3×3 matrix with det(A) = 4, find det(2A).", answer:"32", tol:0.05, solution:"For an n×n matrix, det(kA) = kⁿ det(A) = 2³ × 4 = 8 × 4 = 32." },
+        { id:"JI-MAT-007", subject:"Mathematics", chapter:"Complex Numbers: Geometry & Roots", topic:"Cube Roots of Unity", level:"jee_advanced", type:"numerical", difficulty:3.4, expectedTime:130, prompt:"If ω is a non-real cube root of unity (1 + ω + ω² = 0, ω³ = 1), evaluate (1 + ω − ω²)³.", answer:"-8", tol:0.05, solution:"Since 1 + ω = −ω², we get (−ω² − ω²)³ = (−2ω²)³ = −8ω⁶ = −8." },
+        { id:"JI-MAT-008", subject:"Mathematics", chapter:"3D Geometry: Planes & Lines", topic:"Distance to Plane", level:"jee_advanced", type:"numerical", difficulty:3.1, expectedTime:100, prompt:"Find the perpendicular distance from the origin (0, 0, 0) to the plane 2x − 2y + z = 9.", answer:"3", tol:0.05, solution:"d = |−9| / √(2² + (−2)² + 1²) = 9 / √9 = 3." },
+      ];
+
+      const SYLLABUS = {
+        Physics: [
+          ["Kinematics", "R = u² sin(2θ)/g, s = ut + ½at²", "Forgetting to split velocity into x/y components", "Class 11"],
+          ["Laws of Motion", "F = ma, fs,max = μs N", "Using static μ instead of kinetic μ after slipping", "Class 11"],
+          ["Work, Energy & Power", "W = ΔK, U = ½kx²", "Omitting non-conservative friction work", "Class 11"],
+          ["Rotational Motion", "τ = Iα, K = ½mv² + ½Iω²", "Forgetting rotational KE term in rolling", "Class 11"],
+          ["Gravitation", "v_e = √(2gR), U = −GMm/r", "Sign errors in gravitational potential energy", "Class 11"],
+          ["Thermodynamics", "ΔU = Q − W", "Work sign convention between physics & chemistry", "Class 11"],
+          ["Oscillations", "T = 2π√(l/g), ω = √(k/m)", "Small-angle assumption limits", "Class 11"],
+          ["Waves", "f = v/λ, standing harmonics", "Closed vs open organ pipe boundary nodes", "Class 11"],
+          ["Electrostatics & Capacitance", "Φ = Q/ε₀, V = kQ/r, C = κϵ₀A/d", "Treating potential as zero inside a conducting shell", "Class 12"],
+          ["Current Electricity", "V = IR, Kirchhoff laws, RC", "Loop rule sign flips across batteries", "Class 12"],
+          ["Moving Charges & Magnetism", "F = q(v × B), Biot-Savart", "Right-hand rule direction mistakes", "Class 12"],
+          ["Magnetism & Matter", "τ = m × B, χ = C/T", "Confusing diamagnetic vs paramagnetic susceptibility", "Class 12"],
+          ["Electromagnetic Induction", "ε = −dΦ/dt, L dI/dt", "Missing Lenz's law opposing direction", "Class 12"],
+          ["Alternating Current", "ω₀ = 1/√(LC), Z = √(R² + (X_L−X_C)²)", "Using peak instead of RMS values in power P = Vrms Irms cosφ", "Class 12"],
+          ["Electromagnetic Waves", "c = 1/√(μ₀ε₀), E/B = c", "Confusing displacement current direction with conduction current", "Class 12"],
+          ["Ray Optics & Instruments", "1/f = 1/v − 1/u, μ = sin i/sin r", "Cartesian sign convention errors", "Class 12"],
+          ["Wave Optics", "β = λD/d, I = 4I₀ cos²(δ/2)", "Confusing slit width vs distance between slits in YDSE", "Class 12"],
+          ["Dual Nature of Radiation", "Kmax = hν − φ, λ = h/p", "Mixing eV and Joules units", "Class 12"],
+          ["Atoms & Nuclei", "E_n = −13.6 Z²/n² eV, ΔE = Δmc²", "Using Z instead of Z² for hydrogen-like energy levels", "Class 12"],
+          ["Semiconductor Electronics", "Logic gates, p-n junction, Zener", "Mixing forward/reverse bias knee voltage behavior", "Class 12"],
+          ["Fluid Mechanics & Surface Tension", "P + ½ρv² + ρgh = C, ΔP = 2T/R", "Using 2T/R instead of 4T/R for soap bubbles (two surfaces)", "JEE Adv Exclusive"],
+          ["Thermal Physics & Heat Transfer", "dQ/dt = −kA dT/dx, P = σeAT⁴", "Forgetting Kelvin conversion in Stefan-Boltzmann law", "JEE Adv Exclusive"],
+          ["Radioactivity & Nuclear Decay", "N = N₀e^(−λt), τ = 1/λ", "Confusing half-life t₁/₂ = ln(2)/λ with mean life τ", "JEE Adv Exclusive"],
+          ["Errors & Experiments", "Δg/g = ΔL/L + 2ΔT/T, Vernier/Screw", "Subtracting instead of adding absolute/relative uncertainties", "JEE Adv Exclusive"],
+        ],
+        Chemistry: [
+          ["Mole Concept & Stoichiometry", "n = m/M, limiting reagent", "Skipping stoichiometric coefficient ratio", "Class 11"],
+          ["Chemical Thermodynamics", "ΔG = ΔH − TΔS", "Unit mismatch between kJ (ΔH) and J (ΔS)", "Class 11"],
+          ["Chemical & Ionic Equilibrium", "pH = −log₁₀[H⁺], Kp = Kc(RT)^Δn", "Using total moles instead of gaseous Δn", "Class 11"],
+          ["General Organic Chemistry", "Hückel (4n+2)π, resonance", "Confusing anti-aromatic vs non-aromatic", "Class 11"],
+          ["Chemical Bonding & MOT", "VSEPR & MOT bond order", "Ignoring lone-pair repulsion distortion", "Class 11"],
+          ["Solutions & Colligative Properties", "π = iCRT, ΔT_b = iK_b m", "Forgetting van 't Hoff factor i for electrolytes/dimers", "Class 12"],
+          ["Electrochemistry", "E = E° − (0.0591/n)logQ", "Wrong n value in redox cell reaction", "Class 12"],
+          ["Chemical Kinetics", "t₁/₂ = ln(2)/k, Arrhenius", "Using 1st-order formula for 0th/2nd order", "Class 12"],
+          ["Haloalkanes & Haloarenes", "SN1, SN2, E1, E2, SNAr", "Ignoring carbocation rearrangement in SN1", "Class 12"],
+          ["Alcohols, Phenols & Ethers", "Williamson, Reimer-Tiemann, Lucas", "Attempting Williamson synthesis with 3° alkyl halide", "Class 12"],
+          ["Aldehydes, Ketones & Acids", "Aldol, Cannizzaro, Tollens", "Forgetting α-H requirement check before Aldol", "Class 12"],
+          ["Amines & Diazonium Salts", "Gabriel, Hoffmann, Sandmeyer", "Forgetting aniline cannot undergo direct Friedel-Crafts", "Class 12"],
+          ["Biomolecules", "Mutarotation, peptide & DNA pairing", "Confusing reducing vs non-reducing sugars (sucrose)", "Class 12"],
+          ["d- and f-Block Elements", "Lanthanoid contraction, KMnO₄/K₂Cr₂O₇", "Mixing acidic vs basic medium n-factor for KMnO₄", "Class 12"],
+          ["Coordination Compounds", "CFSE & μ = √(n(n+2)) BM", "Strong vs weak field ligand pairing errors", "Class 12"],
+          ["Solid State", "Z(FCC)=4, ρ = ZM/(N_A a³), Bragg", "Confusing edge length a and atomic radius r (4r = √2 a)", "JEE Adv Exclusive"],
+          ["Surface Chemistry", "x/m = kP^(1/n), Hardy-Schulze", "Mixing physical vs chemical adsorption enthalpy & T trends", "JEE Adv Exclusive"],
+          ["p-Block (Groups 13–18 Extended)", "Oxyacids, interhalogens, silicates", "Forgetting diborane 3c-2e banana bond geometry", "JEE Adv Exclusive"],
+          ["Metallurgy & Isolation", "Ellingham diagram, froth flotation", "Reading ΔG slope inversion at metal phase changes wrongly", "JEE Adv Exclusive"],
+          ["Polymers & Everyday Chemistry", "Nylon-6,6, Bakelite, biodegradable", "Confusing chain-growth vs step-growth monomers", "JEE Adv Exclusive"],
+          ["Qualitative Salt Analysis", "Group I–VI reagents, brown ring", "Missing interfering radicals (PO₄³⁻, oxalate) in Group III", "JEE Adv Exclusive"],
+        ],
+        Mathematics: [
+          ["Algebra (Quadratics & Sequences)", "α+β = −b/a, αβ = c/a", "Dropping negative sign in Vieta's formula", "Class 11"],
+          ["Trigonometry", "sin²θ + cos²θ = 1, multiple angles", "Dropping general solution integer parameter nπ", "Class 11"],
+          ["Coordinate Geometry (Conics)", "Parabola, ellipse, hyperbola tangents", "Confusing standard parameterizations", "Class 11"],
+          ["Statistics", "σ² = E[X²] − (E[X])²", "Mixing sample (n−1) vs population (n) variance", "Class 11"],
+          ["Relations & Functions", "Bijection, equivalence, composition", "Forgetting to check codomain = range for onto", "Class 12"],
+          ["Inverse Trigonometric Functions", "sin⁻¹(sin x) piecewise principal branch", "Returning x directly outside [−π/2, π/2]", "Class 12"],
+          ["Matrices & Determinants", "det(kA) = kⁿ det(A), A·adj(A) = |A|I", "Forgetting exponent n on scalar factor inside det", "Class 12"],
+          ["Continuity & Differentiability", "LHD = RHD, Rolle's & LMVT", "Checking continuity without checking differentiability", "Class 12"],
+          ["Applications of Derivatives", "f'(x)=0, f''(x), concavity", "Assuming f'(c)=0 always guarantees an extremum", "Class 12"],
+          ["Definite & Indefinite Integration", "∫ₐᵇ f(x)dx = ∫ₐᵇ f(a+b−x)dx", "Forgetting to update limits after substitution", "Class 12"],
+          ["Applications of Integrals", "A = ∫|f(x) − g(x)|dx", "Not splitting integral at curve intersection points", "Class 12"],
+          ["Differential Equations", "IF = e^(∫P dx), homogeneous", "Omitting arbitrary constant C before initial condition", "Class 12"],
+          ["Vectors", "a·b = |a||b|cosθ, [a b c]", "Confusing dot (scalar) and cross (vector) rules", "Class 12"],
+          ["Three-Dimensional Geometry", "Skew line shortest distance, planes", "Not normalizing plane/line direction vectors", "Class 12"],
+          ["Probability & Bayes", "P(A|B) = P(A∩B)/P(B)", "Restricting conditional sample space incorrectly", "Class 12"],
+          ["Solution / Properties of Triangles", "a/sinA = 2R, r = Δ/s, cosine rule", "Ambiguous SSA case yielding two valid triangles", "JEE Adv Exclusive"],
+          ["Complex Numbers: Geometry & Roots", "z₂ = z₁e^(iθ), 1+ω+ω² = 0", "Sign of rotation angle (CCW + vs CW −) in Argand plane", "JEE Adv Exclusive"],
+          ["3D Geometry: Planes & Lines", "d = |ax₀+by₀+cz₀+d|/√(a²+b²+c²)", "Mixing parallel-line vs skew-line distance formulas", "JEE Adv Exclusive"],
+          ["Inequalities & Special Series", "AM ≥ GM ≥ HM, Cauchy-Schwarz", "Applying AM-GM to terms that can be negative", "JEE Adv Exclusive"],
+        ],
+      };
+
+      // ---------- Cloud Sync Config & Engine ----------
+      const USERS_KEY = "ji_web_users_v1";
+      const SESSION_KEY = "ji_web_session_v1";
+      const DATA_PREFIX = "ji_web_data_v1_";
+      const CLOUD_OVERRIDE_KEY = "ji_cloud_override_v1";
+      const CLOUD_SESSION_KEY = "ji_cloud_session_v1";
+
+      function getCloudConfig() {
+        const fileCfg = window.JEE_CLOUD_CONFIG || {};
+        let over = {};
+        try { over = JSON.parse(localStorage.getItem(CLOUD_OVERRIDE_KEY) || "{}"); } catch {}
+        const merged = {
+          provider: over.provider || fileCfg.provider || "local",
+          supabaseUrl: (over.supabaseUrl ?? fileCfg.supabaseUrl ?? "").trim().replace(/\/+$/, ""),
+          supabaseAnonKey: (over.supabaseAnonKey ?? fileCfg.supabaseAnonKey ?? "").trim(),
+          fastapiUrl: (over.fastapiUrl ?? fileCfg.fastapiUrl ?? "").trim().replace(/\/+$/, ""),
+        };
+        if (merged.provider === "supabase" && (!merged.supabaseUrl || !merged.supabaseAnonKey)) merged.provider = "local";
+        if (merged.provider === "fastapi" && !merged.fastapiUrl) merged.provider = "local";
+        return merged;
+      }
+
+      const loadCloudSession = () => { try { return JSON.parse(localStorage.getItem(CLOUD_SESSION_KEY) || "null"); } catch { return null; } };
+      const saveCloudSession = (s) => { if (s) localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(CLOUD_SESSION_KEY); };
+
+      const syncPill = document.getElementById("syncPill");
+      const setSyncStatus = (text, colorVar = "var(--accent)") => {
+        if (syncPill) syncPill.innerHTML = `<span style="color:${colorVar};">●</span> ${esc(text)}`;
+      };
+
+      function refreshAuthNoticeDefault() {
+        const cfg = getCloudConfig();
+        if (cfg.provider === "supabase") {
+          setAuthNotice(`Online cloud sync active (Supabase). Your email account, verification, reset links, and study data sync across all devices.`, "ok");
+        } else if (cfg.provider === "fastapi") {
+          setAuthNotice(`Online cloud sync active (Cloudflare D1 API). Your email account and study data sync automatically across all devices.`, "ok");
+        } else {
+          setAuthNotice(`Local-only mode: accounts stay on this device and do NOT sync across devices. Click "Cloud sync settings" below to connect Supabase or FastAPI for web sync.`, "");
+        }
+      }
+
+      // Supabase REST helpers (zero external SDK dependency)
+      async function supaFetch(path, opts = {}, tokenOverride = null) {
+        const cfg = getCloudConfig();
+        const session = loadCloudSession();
+        const headers = {
+          "apikey": cfg.supabaseAnonKey,
+          "Content-Type": "application/json",
+          ...(opts.headers || {}),
+        };
+        const bearer = tokenOverride || session?.accessToken || cfg.supabaseAnonKey;
+        if (bearer) headers["Authorization"] = `Bearer ${bearer}`;
+        const res = await fetch(`${cfg.supabaseUrl}${path}`, { ...opts, headers });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        if (res.status === 401 && session?.refreshToken && !opts._retried) {
+          const rf = await fetch(`${cfg.supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+            method: "POST",
+            headers: { "apikey": cfg.supabaseAnonKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ refresh_token: session.refreshToken }),
+          });
+          if (rf.ok) {
+            const next = await rf.json();
+            saveCloudSession({ ...session, accessToken: next.access_token, refreshToken: next.refresh_token });
+            return supaFetch(path, { ...opts, _retried: true }, next.access_token);
+          }
+        }
+        if (!res.ok) {
+          const msg = data?.msg || data?.error_description || data?.message || data?.error || `Request failed (${res.status})`;
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      async function fastapiFetch(path, opts = {}) {
+        const cfg = getCloudConfig();
+        const session = loadCloudSession();
+        const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+        if (session?.accessToken) headers["Authorization"] = `Bearer ${session.accessToken}`;
+        if (session?.csrfToken) headers["X-CSRF-Token"] = session.csrfToken;
+        const res = await fetch(`${cfg.fastapiUrl}${path}`, { ...opts, headers, credentials: "include" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.detail || `Request failed (${res.status})`);
+        return data;
+      }
+
+      async function pullCloudState() {
+        const cfg = getCloudConfig();
+        const session = loadCloudSession();
+        if (cfg.provider === "supabase" && session?.userId) {
+          setSyncStatus("syncing from cloud...", "var(--cyan)");
+          const rows = await supaFetch(`/rest/v1/student_workspaces?user_id=eq.${encodeURIComponent(session.userId)}&select=workspace_json`);
+          if (Array.isArray(rows) && rows.length && rows[0].workspace_json) {
+            currentData = { ...emptyUserData(), ...rows[0].workspace_json };
+            localStorage.setItem(DATA_PREFIX + currentEmail, JSON.stringify(currentData));
+          } else {
+            // Seed remote row from local cache if brand new cloud user
+            await pushCloudStateNow();
+          }
+          setSyncStatus(`synced online · ${currentEmail}`, "var(--accent)");
+        } else if (cfg.provider === "fastapi" && session?.email) {
+          setSyncStatus("syncing from server...", "var(--cyan)");
+          const res = await fastapiFetch("/sync/state", { method: "GET" });
+          if (res.exists && res.workspace_json) {
+            currentData = { ...emptyUserData(), ...res.workspace_json };
+            localStorage.setItem(DATA_PREFIX + currentEmail, JSON.stringify(currentData));
+          } else {
+            await pushCloudStateNow();
+          }
+          setSyncStatus(`synced online · ${currentEmail}`, "var(--accent)");
+        } else {
+          setSyncStatus("local only (no cross-device sync)", "var(--amber)");
+        }
+      }
+
+      let syncTimer = null;
+      async function pushCloudStateNow() {
+        const cfg = getCloudConfig();
+        const session = loadCloudSession();
+        if (!currentData || !currentEmail) return;
+        try {
+          if (cfg.provider === "supabase" && session?.userId) {
+            setSyncStatus("syncing...", "var(--cyan)");
+            await supaFetch("/rest/v1/student_workspaces?on_conflict=user_id", {
+              method: "POST",
+              headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify({ user_id: session.userId, email: currentEmail, workspace_json: currentData }),
+            });
+            setSyncStatus(`synced online · ${currentEmail}`, "var(--accent)");
+          } else if (cfg.provider === "fastapi" && session?.email) {
+            setSyncStatus("syncing...", "var(--cyan)");
+            await fastapiFetch("/sync/state", {
+              method: "PUT",
+              body: JSON.stringify({ workspace_json: currentData }),
+            });
+            setSyncStatus(`synced online · ${currentEmail}`, "var(--accent)");
+          }
+        } catch (err) {
+          setSyncStatus("sync failed — saved locally", "var(--danger)");
+          console.warn("Cloud sync failed:", err);
+        }
+      }
+
+      // ---------- Store & Web Crypto PBKDF2-SHA256 (local fallback) ----------
+      const loadUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+      const saveUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+
+      const bufToHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const hexToBuf = (hex) => new Uint8Array(hex.match(/.{1,2}/g).map((h) => parseInt(h, 16)));
+
+      async function hashPasswordPBKDF2(password, saltHex = null) {
+        const enc = new TextEncoder();
+        const salt = saltHex ? hexToBuf(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+        const keyMat = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, keyMat, 256);
+        return `pbkdf2$120000$${bufToHex(salt)}$${bufToHex(bits)}`;
+      }
+
+      async function verifyPasswordPBKDF2(password, stored) {
+        const parts = (stored || "").split("$");
+        if (parts.length !== 4) return false;
+        const candidate = await hashPasswordPBKDF2(password, parts[2]);
+        return candidate === stored;
+      }
+
+      const emptyUserData = () => ({
+        profile: { targetExam: "both", stage: "class_12", dailyHours: 3, goals: "" },
+        attempts: [],
+        solutions: [],
+        mistakes: [],
+        mentor: [],
+      });
+
+      let currentEmail = localStorage.getItem(SESSION_KEY) || "";
+      let currentData = null;
+      let activeView = "dashboard";
+      let practiceState = { idx: 0, subject: "", level: "", timer: 0, selSingle: "", selMulti: [], numVal: "", feedback: null, interval: null };
+      let linkedQId = "";
+
+      const saveUserData = () => {
+        if (currentEmail && currentData) {
+          localStorage.setItem(DATA_PREFIX + currentEmail, JSON.stringify(currentData));
+          const cfg = getCloudConfig();
+          if (cfg.provider !== "local") {
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(pushCloudStateNow, 350);
+          }
+        }
+      };
+      const loadUserData = (email) => {
+        const raw = localStorage.getItem(DATA_PREFIX + email);
+        if (!raw) return emptyUserData();
+        try { return { ...emptyUserData(), ...JSON.parse(raw) }; } catch { return emptyUserData(); }
+      };
+
+      const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      // Safe arithmetic evaluator (zero eval)
+      function evalMath(expr) {
+        const cleaned = String(expr || "").replace(/\s+/g, "").replace(/\^/g, "**");
+        if (!cleaned || !/^[0-9+\-*/().]+$/.test(cleaned)) return null;
+        const tokens = cleaned.match(/\d*\.?\d+|\*\*|[+\-*/()]/g);
+        if (!tokens) return null;
+        const out = [], ops = [], prec = { "+": 1, "-": 1, "*": 2, "/": 2, "**": 3 };
+        for (const t of tokens) {
+          if (/^\d*\.?\d+$/.test(t)) out.push(parseFloat(t));
+          else if (t === "(") ops.push(t);
+          else if (t === ")") {
+            while (ops.length && ops[ops.length - 1] !== "(") out.push(ops.pop());
+            if (!ops.length) return null;
+            ops.pop();
+          } else if (prec[t]) {
+            while (ops.length && prec[ops[ops.length - 1]] && (prec[ops[ops.length - 1]] > prec[t] || (prec[ops[ops.length - 1]] === prec[t] && t !== "**"))) {
+              out.push(ops.pop());
+            }
+            ops.push(t);
+          } else return null;
+        }
+        while (ops.length) { const o = ops.pop(); if (o === "(") return null; out.push(o); }
+        const st = [];
+        for (const it of out) {
+          if (typeof it === "number") st.push(it);
+          else {
+            if (st.length < 2) return null;
+            const b = st.pop(), a = st.pop();
+            if (it === "+") st.push(a + b);
+            else if (it === "-") st.push(a - b);
+            else if (it === "*") st.push(a * b);
+            else if (it === "/") st.push(b === 0 ? NaN : a / b);
+            else if (it === "**") st.push(Math.pow(a, b));
+          }
+        }
+        return st.length === 1 && Number.isFinite(st[0]) ? st[0] : null;
+      }
+
+      // ---------- Analytics Engine (strictly from real local records) ----------
+      function computeStats() {
+        const attempts = currentData.attempts;
+        const total = attempts.length;
+        const correct = attempts.filter((a) => a.isCorrect).length;
+        const acc = total ? (correct / total) * 100 : 0;
+        const avgTime = total ? attempts.reduce((s, a) => s + a.timeSec, 0) / total : 0;
+        const bySubject = { Physics: { a: 0, c: 0 }, Chemistry: { a: 0, c: 0 }, Mathematics: { a: 0, c: 0 } };
+        const byChapter = {};
+        let wNum = 0, wDen = 0;
+        const bands = { "Foundation (<2.5)": { a: 0, c: 0 }, "Core Main (2.5-3.2)": { a: 0, c: 0 }, "Advanced (3.3+)": { a: 0, c: 0 } };
+
+        for (const att of attempts) {
+          if (bySubject[att.subject]) {
+            bySubject[att.subject].a++;
+            if (att.isCorrect) bySubject[att.subject].c++;
+          }
+          const ch = (byChapter[att.chapter] ||= { chapter: att.chapter, subject: att.subject, a: 0, c: 0, diffSum: 0 });
+          ch.a++;
+          if (att.isCorrect) ch.c++;
+          ch.diffSum += att.difficulty || 2.5;
+          wDen += att.difficulty || 2.5;
+          if (att.isCorrect) wNum += att.difficulty || 2.5;
+          const bk = (att.difficulty || 2.5) < 2.5 ? "Foundation (<2.5)" : (att.difficulty || 2.5) <= 3.2 ? "Core Main (2.5-3.2)" : "Advanced (3.3+)";
+          bands[bk].a++;
+          if (att.isCorrect) bands[bk].c++;
+        }
+
+        const chapters = Object.values(byChapter).map((c) => {
+          const accuracy = (c.c / c.a) * 100;
+          const mastery = Math.min(100, Math.round(accuracy * (0.85 + Math.min(c.a, 4) * 0.04)));
+          return { ...c, accuracy, mastery };
+        }).sort((a, b) => a.mastery - b.mastery);
+
+        const cutoff = Date.now() - 14 * 86400 * 1000;
+        const activeDays = new Set(attempts.filter((a) => a.ts >= cutoff).map((a) => new Date(a.ts).toISOString().slice(0, 10))).size;
+
+        // OLS trend when n >= 5
+        let forecast = { available: false, reason: `Complete ${Math.max(0, 5 - total)} more attempt(s) to unlock uncertainty-bounded trend estimation.` };
+        if (total >= 5) {
+          let runC = 0;
+          const y = attempts.map((a, i) => { if (a.isCorrect) runC++; return (runC / (i + 1)) * 100; });
+          const n = y.length;
+          const xm = (n - 1) / 2;
+          const ym = y.reduce((s, v) => s + v, 0) / n;
+          let num = 0, den = 0;
+          for (let i = 0; i < n; i++) { num += (i - xm) * (y[i] - ym); den += (i - xm) ** 2; }
+          const slope = den ? num / den : 0;
+          const intercept = ym - slope * xm;
+          const std = Math.sqrt(y.reduce((s, v, i) => s + (v - (slope * i + intercept)) ** 2, 0) / n);
+          const proj = Math.max(0, Math.min(100, slope * (n + 4) + intercept));
+          const unc = Math.max(5, std * 1.96);
+          forecast = { available: true, proj: proj.toFixed(1), low: Math.max(0, proj - unc).toFixed(1), high: Math.min(100, proj + unc).toFixed(1), slope: slope.toFixed(2) };
+        }
+
+        return {
+          total, correct, acc, avgTime, activeDays,
+          diffAdj: wDen ? (wNum / wDen) * 100 : 0,
+          overallMastery: chapters.length ? chapters.reduce((s, c) => s + c.mastery, 0) / chapters.length : 0,
+          bySubject, chapters, bands, forecast,
+          unresolved: currentData.mistakes.filter((m) => !m.resolved).length,
+        };
+      }
+
+      // ---------- Auth Logic ----------
+      const authView = document.getElementById("authView");
+      const appView = document.getElementById("appView");
+      const authNotice = document.getElementById("authNotice");
+      const signinForm = document.getElementById("signinForm");
+      const signupForm = document.getElementById("signupForm");
+
+      document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-auth-tab]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const isIn = btn.dataset.authTab === "signin";
+          signinForm.classList.toggle("hidden", !isIn);
+          signupForm.classList.toggle("hidden", isIn);
+        });
+      });
+
+      document.getElementById("suPass").addEventListener("input", (e) => {
+        const p = e.target.value;
+        const score = (p.length >= 8 ? 1 : 0) + (/[A-Z]/.test(p) ? 1 : 0) + (/\d/.test(p) ? 1 : 0) + (/[^A-Za-z0-9]/.test(p) ? 1 : 0);
+        const bars = document.querySelectorAll("#strengthBar span");
+        const colors = ["#f08a7a", "#f2c96b", "#82e2dc", "#b8f36a"];
+        bars.forEach((b, i) => { b.style.background = i < score ? colors[Math.max(0, score - 1)] : "var(--line)"; });
+      });
+
+      const setAuthNotice = (msg, kind = "") => {
+        authNotice.className = "notice " + kind;
+        authNotice.textContent = msg;
+      };
+
+      // Inline Cloud Config UI on auth card
+      const authCloudBox = document.getElementById("authCloudBox");
+      const acProvider = document.getElementById("acProvider");
+      const acSupaFields = document.getElementById("acSupabaseFields");
+      const acFastFields = document.getElementById("acFastapiFields");
+      const syncAuthCloudFields = () => {
+        acSupaFields.classList.toggle("hidden", acProvider.value !== "supabase");
+        acFastFields.classList.toggle("hidden", acProvider.value !== "fastapi");
+      };
+      acProvider.addEventListener("change", syncAuthCloudFields);
+      document.getElementById("toggleCloudAuthBtn").addEventListener("click", () => {
+        const cfg = getCloudConfig();
+        acProvider.value = cfg.provider;
+        document.getElementById("acSupaUrl").value = cfg.supabaseUrl;
+        document.getElementById("acSupaKey").value = cfg.supabaseAnonKey;
+        document.getElementById("acFastapiUrl").value = cfg.fastapiUrl;
+        syncAuthCloudFields();
+        authCloudBox.classList.toggle("hidden");
+      });
+      document.getElementById("saveAuthCloudBtn").addEventListener("click", () => {
+        localStorage.setItem(CLOUD_OVERRIDE_KEY, JSON.stringify({
+          provider: acProvider.value,
+          supabaseUrl: document.getElementById("acSupaUrl").value.trim(),
+          supabaseAnonKey: document.getElementById("acSupaKey").value.trim(),
+          fastapiUrl: document.getElementById("acFastapiUrl").value.trim(),
+        }));
+        authCloudBox.classList.add("hidden");
+        refreshAuthNoticeDefault();
+      });
+
+      refreshAuthNoticeDefault();
+
+      signupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("suName").value.trim();
+        const email = document.getElementById("suEmail").value.trim().toLowerCase();
+        const pass = document.getElementById("suPass").value;
+        const confirm = document.getElementById("suConfirm").value;
+        if (pass.length < 8) return setAuthNotice("Password must be at least 8 characters.", "err");
+        if (pass !== confirm) return setAuthNotice("Passwords do not match.", "err");
+
+        const cfg = getCloudConfig();
+        try {
+          if (cfg.provider === "supabase") {
+            const data = await supaFetch("/auth/v1/signup", {
+              method: "POST",
+              body: JSON.stringify({ email, password: pass, data: { full_name: name } }),
+            });
+            if (data.access_token && data.user) {
+              saveCloudSession({ provider: "supabase", userId: data.user.id, email: data.user.email, name, accessToken: data.access_token, refreshToken: data.refresh_token });
+              return enterApp(data.user.email, name, true);
+            }
+            return setAuthNotice("Account created online! Check your email to verify your address, then sign in.", "ok");
+          }
+          if (cfg.provider === "fastapi") {
+            const res = await fastapiFetch("/auth/signup", {
+              method: "POST",
+              body: JSON.stringify({ full_name: name, email, password: pass, confirm_password: confirm, accept_terms: true }),
+            });
+            if (res.access_token && res.user) {
+              saveCloudSession({ provider: "fastapi", email: res.user.email, name: res.user.full_name || name, accessToken: res.access_token, csrfToken: res.csrf_token || "" });
+              return enterApp(res.user.email, res.user.full_name || name, true);
+            }
+            return setAuthNotice(res.message || "Account created online. Please verify your email and sign in.", "ok");
+          }
+        } catch (err) {
+          return setAuthNotice(err.message || "Cloud registration failed.", "err");
+        }
+
+        // Local-only fallback
+        const users = loadUsers();
+        if (users[email]) return setAuthNotice("An account with this email already exists on this device.", "err");
+        const hash = await hashPasswordPBKDF2(pass);
+        users[email] = { name, email, passwordHash: hash, createdAt: Date.now() };
+        saveUsers(users);
+        localStorage.setItem(DATA_PREFIX + email, JSON.stringify(emptyUserData()));
+        enterApp(email, name, false);
+      });
+
+      signinForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("siEmail").value.trim().toLowerCase();
+        const pass = document.getElementById("siPass").value;
+        const cfg = getCloudConfig();
+
+        try {
+          if (cfg.provider === "supabase") {
+            const data = await supaFetch("/auth/v1/token?grant_type=password", {
+              method: "POST",
+              body: JSON.stringify({ email, password: pass }),
+            });
+            const name = data.user?.user_metadata?.full_name || email.split("@")[0];
+            saveCloudSession({ provider: "supabase", userId: data.user.id, email: data.user.email, name, accessToken: data.access_token, refreshToken: data.refresh_token });
+            return enterApp(data.user.email, name, true);
+          }
+          if (cfg.provider === "fastapi") {
+            const data = await fastapiFetch("/auth/signin", {
+              method: "POST",
+              body: JSON.stringify({ email, password: pass, remember_me: true }),
+            });
+            const name = data.user?.full_name || email.split("@")[0];
+            saveCloudSession({ provider: "fastapi", email: data.user.email, name, accessToken: data.access_token || "", csrfToken: data.csrf_token || "" });
+            return enterApp(data.user.email, name, true);
+          }
+        } catch (err) {
+          return setAuthNotice(err.message || "Cloud sign in failed.", "err");
+        }
+
+        // Local-only fallback
+        const users = loadUsers();
+        const u = users[email];
+        if (!u || !(await verifyPasswordPBKDF2(pass, u.passwordHash))) {
+          return setAuthNotice("Invalid email address or password.", "err");
+        }
+        enterApp(email, u.name, false);
+      });
+
+      document.getElementById("forgotBtn").addEventListener("click", async () => {
+        const email = document.getElementById("siEmail").value.trim().toLowerCase();
+        if (!email) return setAuthNotice("Enter your email address above first.", "err");
+        const cfg = getCloudConfig();
+        try {
+          if (cfg.provider === "supabase") {
+            await supaFetch("/auth/v1/recover", { method: "POST", body: JSON.stringify({ email }) });
+            return setAuthNotice("If an account exists, a password reset email has been sent.", "ok");
+          }
+          if (cfg.provider === "fastapi") {
+            const res = await fastapiFetch("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+            return setAuthNotice(res.message || "If an account exists, recovery instructions have been sent.", "ok");
+          }
+        } catch (err) {
+          return setAuthNotice(err.message || "Could not send recovery email.", "err");
+        }
+        const users = loadUsers();
+        if (!users[email]) return setAuthNotice("No local account found with that email on this device.", "err");
+        if (!confirm(`Reset local password & keep data? OK deletes only the login password so you can re-create '${email}' with a new password.`)) return;
+        const existingData = localStorage.getItem(DATA_PREFIX + email);
+        delete users[email];
+        saveUsers(users);
+        if (existingData) localStorage.setItem(DATA_PREFIX + email, existingData);
+        setAuthNotice("Local login cleared. Switch to 'create account' with the same email to set a new password (your study data is preserved).", "ok");
+      });
+
+      async function enterApp(email, nameOverride = "", syncCloud = false) {
+        currentEmail = email;
+        localStorage.setItem(SESSION_KEY, email);
+        currentData = loadUserData(email);
+        const u = loadUsers()[email];
+        const displayName = nameOverride || loadCloudSession()?.name || u?.name || email.split("@")[0];
+        document.getElementById("sideUserName").textContent = displayName;
+        document.getElementById("sideUserEmail").textContent = email;
+        authView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        if (syncCloud) {
+          try { await pullCloudState(); } catch (err) { setSyncStatus("sync failed — using local cache", "var(--danger)"); }
+        } else {
+          setSyncStatus("local only (no cross-device sync)", "var(--amber)");
+        }
+        renderView("dashboard");
+      }
+
+      document.getElementById("signOutBtn").addEventListener("click", async () => {
+        clearInterval(practiceState.interval);
+        const cfg = getCloudConfig();
+        if (cfg.provider === "fastapi") {
+          try { await fastapiFetch("/auth/signout", { method: "POST" }); } catch {}
+        }
+        saveCloudSession(null);
+        localStorage.removeItem(SESSION_KEY);
+        currentEmail = "";
+        currentData = null;
+        appView.classList.add("hidden");
+        authView.classList.remove("hidden");
+        refreshAuthNoticeDefault();
+      });
+
+      // Sidebar & nav
+      const sidebar = document.getElementById("sidebar");
+      document.getElementById("openSidebarBtn").addEventListener("click", () => sidebar.classList.add("open"));
+      document.getElementById("closeSidebarBtn").addEventListener("click", () => sidebar.classList.remove("open"));
+      document.getElementById("quickPracticeBtn").addEventListener("click", () => renderView("practice"));
+      document.querySelectorAll("[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sidebar.classList.remove("open");
+          renderView(btn.dataset.view);
+        });
+      });
+
+      const viewRoot = document.getElementById("viewRoot");
+
+      function renderView(name) {
+        clearInterval(practiceState.interval);
+        activeView = name;
+        document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+        if (name === "dashboard") return renderDashboard();
+        if (name === "practice") return renderPractice();
+        if (name === "solution") return renderSolution();
+        if (name === "mistake") return renderMistakeDNA();
+        if (name === "performance") return renderPerformance();
+        if (name === "mentor") return renderMentor();
+        if (name === "syllabus") return renderSyllabus();
+        if (name === "settings") return renderSettings();
+      }
+
+      // ---------- 01 Dashboard ----------
+      function renderDashboard() {
+        const s = computeStats();
+        const u = loadUsers()[currentEmail];
+        if (s.total === 0 && currentData.solutions.length === 0) {
+          viewRoot.innerHTML = `
+            <div class="page-head"><div><span class="eyebrow">01 / Intelligence Dashboard</span><h2>Welcome, <em>${esc((u?.name || "Student").split(" ")[0])}</em>.</h2><p>Every metric is computed strictly from your real attempts and solutions.</p></div></div>
+            <div class="card" style="box-shadow:8px 10px 0 var(--surface-2);">
+              <span class="badge ok">clean baseline</span>
+              <h3 style="margin:12px 0 8px;font-size:22px;letter-spacing:-0.03em;">No practice records yet.</h3>
+              <p style="color:var(--muted);font-size:14px;max-width:600px;">JEE Intelligence never shows fabricated dashboards. Solve your first question in the Practice Arena or test a derivation in Solution Lab to generate real mastery scores and Mistake DNA.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;">
+                <button class="btn btn-primary" id="goPrac">Start Practice Arena →</button>
+                <button class="btn" id="goSol">Open Solution Lab</button>
+              </div>
+            </div>`;
+          document.getElementById("goPrac").onclick = () => renderView("practice");
+          document.getElementById("goSol").onclick = () => renderView("solution");
+          return;
+        }
+        const weak = s.chapters.slice(0, 3);
+        const strong = [...s.chapters].reverse().slice(0, 3);
+        viewRoot.innerHTML = `
+          <div class="page-head">
+            <div><span class="eyebrow">01 / Intelligence Dashboard</span><h2>Live profile for <em>${esc((u?.name || "Student").split(" ")[0])}</em>.</h2><p>Computed directly from your real browser-local records.</p></div>
+            <div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" id="dashPrac">Practice</button><button class="btn btn-sm" id="dashSol">Solution Lab</button></div>
+          </div>
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-label">Overall Mastery</div><div class="kpi-val">${s.overallMastery.toFixed(0)}<span style="font-size:14px;color:var(--muted)">/100</span></div><div class="kpi-sub">${s.chapters.length} chapter(s) practiced</div></div>
+            <div class="card"><div class="kpi-label">Accuracy</div><div class="kpi-val">${s.acc.toFixed(1)}%</div><div class="kpi-sub">${s.correct} of ${s.total} correct</div></div>
+            <div class="card"><div class="kpi-label">Avg Solve Speed</div><div class="kpi-val">${s.avgTime.toFixed(0)}s</div><div class="kpi-sub">${currentData.solutions.length} solution(s) checked</div></div>
+            <div class="card"><div class="kpi-label">Active Mistakes</div><div class="kpi-val" style="color:${s.unresolved ? "var(--amber)" : "var(--accent)"}">${s.unresolved}</div><div class="kpi-sub">${s.activeDays} active day(s) / 14d</div></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="card">
+              <div class="label">Subject-Wise Accuracy</div>
+              ${Object.entries(s.bySubject).map(([subj, v]) => {
+                const p = v.a ? Math.round((v.c / v.a) * 100) : 0;
+                return `<div style="margin:14px 0;"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;"><span>${subj}</span><span class="mono" style="color:var(--muted)">${v.a ? `${p}% (${v.c}/${v.a})` : "unpracticed"}</span></div><div class="bar-track"><div class="bar-fill" style="width:${p}%"></div></div></div>`;
+              }).join("")}
+            </div>
+            <div class="card">
+              <div class="label">Priority Weak &amp; Strong Chapters</div>
+              <div style="display:grid;gap:8px;margin-top:10px;">
+                ${weak.map((c) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;"><span>${esc(c.chapter)}</span><span class="mono" style="color:${c.mastery < 60 ? "var(--danger)" : "var(--accent)"}">${c.mastery}/100</span></div>`).join("")}
+                ${strong.length && strong[0].chapter !== weak[0]?.chapter ? `<div class="label" style="margin-top:8px;">Strongest</div><div style="display:flex;justify-content:space-between;font-size:12.5px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;"><span>${esc(strong[0].chapter)}</span><span class="mono" style="color:var(--accent)">${strong[0].mastery}/100</span></div>` : ""}
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("dashPrac").onclick = () => renderView("practice");
+        document.getElementById("dashSol").onclick = () => renderView("solution");
+      }
+
+      // ---------- 02 Adaptive Practice ----------
+      function getAdaptiveQueue() {
+        const stats = computeStats();
+        const chMastery = Object.fromEntries(stats.chapters.map((c) => [c.chapter, c.mastery]));
+        const mCounts = {};
+        currentData.mistakes.filter((m) => !m.resolved).forEach((m) => { mCounts[m.chapter] = (mCounts[m.chapter] || 0) + 1; });
+        const lastMap = {};
+        currentData.attempts.forEach((a) => { lastMap[a.qId] = a.isCorrect; });
+
+        return QUESTIONS
+          .filter((q) => (!practiceState.subject || q.subject === practiceState.subject) && (!practiceState.level || q.level === practiceState.level))
+          .map((q) => {
+            let score = 50, reasons = [];
+            const ms = chMastery[q.chapter];
+            if (ms === undefined) { score += 18; reasons.push("unpracticed chapter"); }
+            else { score += (100 - ms) * 0.35; if (ms < 60) reasons.push(`low mastery (${ms}/100)`); }
+            if (mCounts[q.chapter]) { score += Math.min(25, mCounts[q.chapter] * 7); reasons.push(`${mCounts[q.chapter]} active mistake(s)`); }
+            if (lastMap[q.id] === true) { score -= 22; reasons.push("already solved"); }
+            else if (lastMap[q.id] === false) { score += 10; reasons.push("revision after miss"); }
+            return { ...q, score, reason: reasons.join(" · ") || "balanced practice" };
+          })
+          .sort((a, b) => b.score - a.score);
+      }
+
+      function renderPractice() {
+        const queue = getAdaptiveQueue();
+        if (practiceState.idx >= queue.length) practiceState.idx = 0;
+        const q = queue[practiceState.idx];
+
+        viewRoot.innerHTML = `
+          <div class="page-head">
+            <div><span class="eyebrow">02 / Adaptive Practice Arena</span><h2>Curated <em>PCM</em> practice.</h2><p>Original curated questions ranked by mastery deficit, mistakes, and recency. Not official PYQs.</p></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select class="select" id="pSubj" style="width:auto;padding:7px 12px;font-size:12px;">
+                <option value="">All Subjects</option>
+                <option value="Physics" ${practiceState.subject === "Physics" ? "selected" : ""}>Physics</option>
+                <option value="Chemistry" ${practiceState.subject === "Chemistry" ? "selected" : ""}>Chemistry</option>
+                <option value="Mathematics" ${practiceState.subject === "Mathematics" ? "selected" : ""}>Mathematics</option>
+              </select>
+              <select class="select" id="pLvl" style="width:auto;padding:7px 12px;font-size:12px;">
+                <option value="">Main + Adv</option>
+                <option value="jee_main" ${practiceState.level === "jee_main" ? "selected" : ""}>JEE Main</option>
+                <option value="jee_advanced" ${practiceState.level === "jee_advanced" ? "selected" : ""}>JEE Advanced</option>
+              </select>
+            </div>
+          </div>
+          ${!q ? `<div class="card">No questions match those filters.</div>` : `
+          <div class="card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px;">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <span class="badge ok">${esc(q.subject)}</span>
+                <span class="badge">${esc(q.chapter)}</span>
+                <span class="badge">${esc(q.level.replace("_", " "))}</span>
+                <span class="mono" style="font-size:11px;color:var(--muted)">diff ${q.difficulty}/5 · ${esc(q.id)}</span>
+              </div>
+              <div class="mono" style="font-size:12px;color:var(--accent);" id="qTimer">${practiceState.timer}s · ${practiceState.idx + 1}/${queue.length}</div>
+            </div>
+            <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:14px;">adaptive reason: <span style="color:var(--warm)">${esc(q.reason)}</span></div>
+            <p style="font-size:16.5px;line-height:1.55;margin:0 0 18px;">${esc(q.prompt)}</p>
+
+            ${q.type === "mcq_single" ? `<div style="display:grid;gap:8px;">${q.options.map(([k, txt]) => `
+              <button class="option-btn ${practiceState.selSingle === k ? "selected" : ""}" data-opt="${k}" ${practiceState.feedback ? "disabled" : ""}>
+                <span class="opt-key">${k}</span><span>${esc(txt)}</span>
+              </button>`).join("")}</div>` : ""}
+
+            ${q.type === "mcq_multi" ? `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Select all that apply:</div><div style="display:grid;gap:8px;">${q.options.map(([k, txt]) => `
+              <button class="option-btn ${practiceState.selMulti.includes(k) ? "selected" : ""}" data-mopt="${k}" ${practiceState.feedback ? "disabled" : ""}>
+                <span class="opt-key">${k}</span><span>${esc(txt)}</span>
+              </button>`).join("")}</div>` : ""}
+
+            ${q.type === "numerical" ? `<div style="max-width:300px;"><label class="label">Numerical Answer</label><input class="input mono" id="numAnsInput" value="${esc(practiceState.numVal)}" placeholder="e.g. 50 or 12.5" ${practiceState.feedback ? "disabled" : ""} /></div>` : ""}
+
+            ${!practiceState.feedback ? `
+              <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;">
+                <button class="btn btn-primary" id="submitAnsBtn">Submit Answer</button>
+                <button class="btn" id="openInSolBtn">Check Steps in Solution Lab</button>
+              </div>` : `
+              <div class="notice ${practiceState.feedback.ok ? "ok" : "err"}" style="margin-top:20px;padding:16px;">
+                <strong>${practiceState.feedback.ok ? "Correct (+4)" : `Incorrect · Expected: ${esc(practiceState.feedback.expected)}`}</strong>
+                <div style="color:var(--text);margin-top:8px;font-size:13px;">${esc(q.solution)}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+                  <button class="btn btn-primary btn-sm" id="nextQBtn">Next Adaptive Question →</button>
+                  <button class="btn btn-sm" id="diagBtn">Diagnose Steps in Lab</button>
+                </div>
+              </div>`}
+          </div>`}`;
+
+        document.getElementById("pSubj").onchange = (e) => { practiceState = { ...practiceState, subject: e.target.value, idx: 0, feedback: null, timer: 0, selSingle: "", selMulti: [], numVal: "" }; renderPractice(); };
+        document.getElementById("pLvl").onchange = (e) => { practiceState = { ...practiceState, level: e.target.value, idx: 0, feedback: null, timer: 0, selSingle: "", selMulti: [], numVal: "" }; renderPractice(); };
+
+        if (!q) return;
+        if (!practiceState.feedback) {
+          practiceState.interval = setInterval(() => {
+            practiceState.timer++;
+            const el = document.getElementById("qTimer");
+            if (el) el.textContent = `${practiceState.timer}s · ${practiceState.idx + 1}/${queue.length}`;
+          }, 1000);
+        }
+
+        viewRoot.querySelectorAll("[data-opt]").forEach((b) => b.onclick = () => { practiceState.selSingle = b.dataset.opt; renderPractice(); });
+        viewRoot.querySelectorAll("[data-mopt]").forEach((b) => b.onclick = () => {
+          const k = b.dataset.mopt;
+          practiceState.selMulti = practiceState.selMulti.includes(k) ? practiceState.selMulti.filter((x) => x !== k) : [...practiceState.selMulti, k];
+          renderPractice();
+        });
+        const ni = document.getElementById("numAnsInput");
+        if (ni) ni.oninput = (e) => { practiceState.numVal = e.target.value; };
+
+        const sub = document.getElementById("submitAnsBtn");
+        if (sub) sub.onclick = () => {
+          let ok = false, expected = "";
+          if (q.type === "mcq_single") {
+            if (!practiceState.selSingle) return alert("Select an option first.");
+            ok = practiceState.selSingle === q.answer;
+            expected = q.answer;
+          } else if (q.type === "mcq_multi") {
+            if (!practiceState.selMulti.length) return alert("Select at least one option.");
+            ok = [...practiceState.selMulti].sort().join(",") === [...q.answer].sort().join(",");
+            expected = q.answer.join(", ");
+          } else {
+            const val = evalMath(practiceState.numVal);
+            const exp = evalMath(q.answer);
+            if (val === null) return alert("Enter a valid numeric expression.");
+            ok = Math.abs(val - exp) <= (q.tol || 0.05);
+            expected = q.answer;
+          }
+          currentData.attempts.push({ qId: q.id, subject: q.subject, chapter: q.chapter, difficulty: q.difficulty, isCorrect: ok, timeSec: practiceState.timer, ts: Date.now() });
+          if (!ok) {
+            const cat = practiceState.timer > q.expectedTime * 1.8 ? "time_management_error" : q.type === "numerical" ? "calculation_error" : "conceptual_error";
+            currentData.mistakes.push({ id: "M" + Date.now(), chapter: q.chapter, subject: q.subject, category: cat, summary: `Missed ${q.id} (${q.topic}). Expected ${expected}.`, resolved: false, ts: Date.now() });
+          }
+          saveUserData();
+          practiceState.feedback = { ok, expected };
+          renderPractice();
+        };
+
+        const openSol = document.getElementById("openInSolBtn") || document.getElementById("diagBtn");
+        if (openSol) openSol.onclick = () => { linkedQId = q.id; renderView("solution"); };
+        const nq = document.getElementById("nextQBtn");
+        if (nq) nq.onclick = () => {
+          practiceState = { ...practiceState, idx: (practiceState.idx + 1) % queue.length, timer: 0, selSingle: "", selMulti: [], numVal: "", feedback: null };
+          renderPractice();
+        };
+      }
+
+      // ---------- 03 Solution Intelligence ----------
+      function renderSolution() {
+        const linked = QUESTIONS.find((q) => q.id === linkedQId);
+        viewRoot.innerHTML = `
+          <div class="page-head">
+            <div><span class="eyebrow">03 / Solution Intelligence</span><h2>Step-by-step <em>verification</em>.</h2><p>Browser-safe arithmetic parser checks every equality and isolates the first incorrect step.</p></div>
+          </div>
+          <div class="grid-2">
+            <form class="card" id="solForm">
+              ${linked ? `<div class="notice ok">Linked to <strong>${esc(linked.id)}</strong> (${esc(linked.chapter)}) — expected answer loaded.</div>` : ""}
+              <div class="field"><label class="label">Problem Statement</label><input class="input" id="sProb" value="${esc(linked?.prompt || "")}" placeholder="e.g. Particle starts from rest, a=4, t=5" /></div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="field"><label class="label">Your Final Answer</label><input class="input mono" id="sAns" placeholder="e.g. 45" /></div>
+                <div class="field"><label class="label">Expected Answer</label><input class="input mono" id="sExp" value="${esc(Array.isArray(linked?.answer) ? linked.answer.join(",") : linked?.answer || "")}" placeholder="e.g. 50" /></div>
+              </div>
+              <div class="field"><label class="label">Steps (one per line)</label><textarea class="textarea" id="sSteps">u = 0\ns = 0.5 * 4 * 25\n2 * 25 = 45</textarea></div>
+              <div class="field"><label class="label">Optional Handwritten Photo (local preview only)</label><input class="input" id="sImg" type="file" accept="image/*" /><div class="mono" style="font-size:11px;color:var(--muted);margin-top:4px;">OCR requires a Vision/Tesseract backend. Unreadable handwriting is never invented.</div></div>
+              <button class="btn btn-primary" type="submit" style="width:100%;">Analyze Solution →</button>
+            </form>
+            <div class="card" id="solOut">
+              <div class="label">Diagnostic Report</div>
+              <p style="font-size:13px;color:var(--muted);">Submit your derivation on the left to inspect step validation, first error location, and Mistake DNA logging.</p>
+            </div>
+          </div>`;
+
+        document.getElementById("solForm").onsubmit = (e) => {
+          e.preventDefault();
+          const ans = document.getElementById("sAns").value.trim();
+          const exp = document.getElementById("sExp").value.trim();
+          const steps = document.getElementById("sSteps").value.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+          const hasImg = document.getElementById("sImg").files.length > 0;
+          let firstErr = null;
+          const stepRows = steps.map((line, i) => {
+            const n = i + 1;
+            if (line.includes("=") && line.split("=").length === 2) {
+              const [l, r] = line.split("=").map((x) => x.trim());
+              const lv = evalMath(l), rv = evalMath(r);
+              if (/^[a-zA-Z]{1,4}$/.test(l) && rv !== null) return { n, line, status: "ok", tag: "given", note: "Variable assigned" };
+              if (lv !== null && rv !== null) {
+                const ok = Math.abs(lv - rv) <= 0.01;
+                if (!ok && firstErr === null) firstErr = n;
+                return { n, line, status: ok ? "ok" : "err", tag: ok ? "verified" : firstErr === n ? "first error" : "mismatch", note: `${lv} vs ${rv}` };
+              }
+            }
+            return { n, line, status: "", tag: "context", note: "Conceptual/symbolic line" };
+          });
+
+          const av = evalMath(ans), ev = evalMath(exp);
+          const mathOk = av !== null && ev !== null ? Math.abs(av - ev) <= 0.05 : null;
+          let category = "none";
+          if (firstErr !== null) category = "calculation_error";
+          else if (mathOk === false) category = steps.length < 2 ? "incomplete_solution" : "mathematical_error";
+          else if (mathOk === null && hasImg && !steps.length) category = "incomplete_solution";
+
+          currentData.solutions.unshift({ id: "S" + Date.now(), chapter: linked?.chapter || "Custom", category, firstErr, mathOk, ts: Date.now() });
+          if (category !== "none") {
+            currentData.mistakes.push({ id: "M" + Date.now(), chapter: linked?.chapter || "Custom", subject: linked?.subject || "General", category, summary: `Solution Lab: ${category.replaceAll("_", " ")}${firstErr ? ` at step ${firstErr}` : ""}.`, resolved: false, ts: Date.now() });
+          }
+          saveUserData();
+
+          document.getElementById("solOut").innerHTML = `
+            <div class="label">Diagnostic Report</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+              <span class="badge ${mathOk === true ? "ok" : mathOk === false ? "err" : "warn"}">${mathOk === true ? "answer match" : mathOk === false ? "answer mismatch" : "inconclusive"}</span>
+              <span class="badge ${category === "none" ? "ok" : "warn"}">${esc(category.replaceAll("_", " "))}</span>
+              ${firstErr ? `<span class="badge err">first error: step ${firstErr}</span>` : ""}
+            </div>
+            ${stepRows.map((sr) => `<div class="step-row ${sr.status}"><span>${sr.n}. ${esc(sr.line)} <span style="color:var(--muted)">(${esc(sr.note)})</span></span><span class="badge ${sr.status === "ok" ? "ok" : sr.status === "err" ? "err" : ""}">${sr.tag}</span></div>`).join("")}
+            ${hasImg ? `<div class="notice" style="margin-top:12px;">Image uploaded locally — OCR/Vision transcription is unavailable in static browser mode, so text steps above were verified without guessing handwriting.</div>` : ""}
+            <p class="mono" style="font-size:11px;color:var(--muted);margin-top:12px;">Logged to your profile${category !== "none" ? " and Mistake DNA" : ""}. For symbolic SymPy proofs + LLM critique, connect the FastAPI backend.</p>`;
+        };
+      }
+
+      // ---------- 04 Mistake DNA ----------
+      function renderMistakeDNA() {
+        const list = currentData.mistakes;
+        if (!list.length) {
+          viewRoot.innerHTML = `<div class="page-head"><div><span class="eyebrow">04 / Mistake DNA</span><h2>No mistakes <em>recorded</em> yet.</h2><p>Mistake frequency guides targeted revision — never measures intelligence.</p></div></div><div class="card"><p style="color:var(--muted);font-size:14px;">Wrong attempts and Solution Lab errors automatically appear here.</p></div>`;
+          return;
+        }
+        const byCat = {}, byCh = {};
+        list.forEach((m) => {
+          byCat[m.category] = (byCat[m.category] || 0) + 1;
+          byCh[m.chapter] = (byCh[m.chapter] || 0) + 1;
+        });
+        const maxCat = Math.max(...Object.values(byCat));
+        viewRoot.innerHTML = `
+          <div class="page-head"><div><span class="eyebrow">04 / Mistake DNA</span><h2>Error <em>patterns</em>.</h2><p>Tracked strictly to prioritize corrective practice — never an ability score.</p></div></div>
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="card"><div class="label">Distribution by Category</div>${Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([cat, c]) => `<div style="margin:12px 0;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>${esc(cat.replaceAll("_", " "))}</span><span class="mono">${c}</span></div><div class="bar-track"><div class="bar-fill danger" style="width:${(c / maxCat) * 100}%"></div></div></div>`).join("")}</div>
+            <div class="card"><div class="label">Chapter Heatmap</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px;">${Object.entries(byCh).sort((a, b) => b[1] - a[1]).map(([ch, c]) => `<div style="padding:12px;border-radius:10px;border:1px solid ${c >= 3 ? "var(--danger)" : c === 2 ? "var(--amber)" : "var(--line)"};background:var(--bg);"><div style="font-size:12.5px;font-weight:600;">${esc(ch)}</div><div class="mono" style="font-size:11px;color:var(--muted);margin-top:4px;">${c} event(s)</div></div>`).join("")}</div></div>
+          </div>
+          <div class="card"><div class="label">Detailed Log</div>${[...list].reverse().map((m) => `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);">
+              <div><div style="display:flex;gap:8px;align-items:center;"><span class="badge ${m.resolved ? "ok" : "warn"}">${esc(m.category.replaceAll("_", " "))}</span><span class="mono" style="font-size:11px;color:var(--muted)">${esc(m.chapter)}</span></div><div style="font-size:13px;margin-top:4px;">${esc(m.summary)}</div></div>
+              ${m.resolved ? `<span class="badge ok">resolved</span>` : `<button class="btn btn-sm" data-resolve="${m.id}">Mark resolved</button>`}
+            </div>`).join("")}</div>`;
+        viewRoot.querySelectorAll("[data-resolve]").forEach((b) => b.onclick = () => {
+          const item = currentData.mistakes.find((x) => x.id === b.dataset.resolve);
+          if (item) { item.resolved = true; saveUserData(); renderMistakeDNA(); }
+        });
+      }
+
+      // ---------- 05 Performance Intelligence ----------
+      function renderPerformance() {
+        const s = computeStats();
+        viewRoot.innerHTML = `
+          <div class="page-head"><div><span class="eyebrow">05 / Performance Intelligence</span><h2>Statistical <em>analytics</em>.</h2><p>Difficulty-adjusted scoring with honest uncertainty bounds. Zero fabricated rank predictions.</p></div></div>
+          ${s.total === 0 ? `<div class="card"><p style="color:var(--muted);font-size:14px;">Attempt questions in Practice Arena to populate difficulty-band analytics.</p></div>` : `
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-label">Raw Accuracy</div><div class="kpi-val">${s.acc.toFixed(1)}%</div></div>
+            <div class="card"><div class="kpi-label">Difficulty-Adjusted</div><div class="kpi-val" style="color:var(--accent)">${s.diffAdj.toFixed(1)}%</div></div>
+            <div class="card"><div class="kpi-label">14d Consistency</div><div class="kpi-val">${Math.min(100, Math.round((s.activeDays / 14) * 100))}%</div></div>
+            <div class="card"><div class="kpi-label">Avg Time / Q</div><div class="kpi-val">${s.avgTime.toFixed(0)}s</div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;"><div class="label">Accuracy by Difficulty Band</div>${Object.entries(s.bands).map(([bk, v]) => {
+            const p = v.a ? Math.round((v.c / v.a) * 100) : 0;
+            return `<div style="margin:12px 0;"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;"><span>${bk}</span><span class="mono">${v.a ? `${p}% (${v.c}/${v.a})` : "no attempts"}</span></div><div class="bar-track"><div class="bar-fill cyan" style="width:${p}%"></div></div></div>`;
+          }).join("")}</div>
+          <div class="card">
+            <div class="label">Accuracy Trend Estimate (±95% Uncertainty)</div>
+            ${s.forecast.available ? `<div class="grid-3" style="margin:12px 0;"><div><div class="kpi-label">Projected Next 5</div><div class="kpi-val">${s.forecast.proj}%</div></div><div><div class="kpi-label">Uncertainty Band</div><div class="kpi-val" style="font-size:22px;">${s.forecast.low}%–${s.forecast.high}%</div></div><div><div class="kpi-label">Slope / Attempt</div><div class="kpi-val">${s.forecast.slope}</div></div></div>` : `<p style="font-size:13.5px;color:var(--muted);">${esc(s.forecast.reason)}</p>`}
+            <div class="notice" style="margin:10px 0 0;">Disclaimer: Statistical running-accuracy estimate only. This platform never claims official JEE rank predictions without large validated exam datasets.</div>
+          </div>`}`;
+      }
+
+      // ---------- 06 Personal AI Mentor ----------
+      function mentorReply(q) {
+        const s = computeStats();
+        if (s.total === 0) return "I checked your real browser records: 0 attempts so far. Because JEE Intelligence never fabricates performance statistics, please solve 3–5 questions in Practice Arena first, then ask me again.";
+        const weak = s.chapters[0];
+        const strong = s.chapters[s.chapters.length - 1];
+        const mCounts = {};
+        currentData.mistakes.forEach((m) => { mCounts[m.category] = (mCounts[m.category] || 0) + 1; });
+        const topErr = Object.entries(mCounts).sort((a, b) => b[1] - a[1])[0];
+        let out = `Based on your ${s.total} recorded attempt(s) (${s.acc.toFixed(1)}% accuracy, avg ${s.avgTime.toFixed(0)}s/Q):`;
+        if (topErr) out += `\n• Top mistake pattern: ${topErr[0].replaceAll("_", " ")} (${topErr[1]} occurrence(s)).`;
+        if (weak) out += `\n• Priority chapter to revise: ${weak.chapter} (${weak.mastery}/100 mastery across ${weak.a} attempt(s)).`;
+        if (strong && strong.chapter !== weak?.chapter) out += `\n• Strongest chapter so far: ${strong.chapter} (${strong.mastery}/100 mastery).`;
+        out += `\n\nNext step: Practice 3 adaptive questions targeting ${weak?.chapter || "unpracticed chapters"} and verify your derivation in Solution Lab.`;
+        return out;
+      }
+
+      function renderMentor() {
+        viewRoot.innerHTML = `
+          <div class="page-head"><div><span class="eyebrow">06 / Personal AI Mentor</span><h2>Grounded in <em>your</em> data.</h2><p>Deterministic RAG replies strictly from your real local records.</p></div></div>
+          <div class="card">
+            <div class="chat-box" id="chatBox">
+              ${currentData.mentor.length ? currentData.mentor.map((m) => `<div class="msg ${m.role}">${esc(m.text).replace(/\n/g, "<br/>")}</div>`).join("") : `<div style="color:var(--muted);font-size:13px;text-align:center;margin:auto;">Ask about your weak chapters, repeated mistakes, or what to revise today.</div>`}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">
+              ${["What should I revise today?", "Why do I make mistakes?", "How is my accuracy?"].map((p) => `<button class="btn btn-sm" data-qp="${esc(p)}" type="button">${esc(p)}</button>`).join("")}
+            </div>
+            <form id="chatForm" style="display:flex;gap:8px;">
+              <input class="input" id="chatInput" placeholder="Ask your mentor..." />
+              <button class="btn btn-primary" type="submit">Send</button>
+            </form>
+          </div>`;
+        const send = (text) => {
+          if (!text.trim()) return;
+          currentData.mentor.push({ role: "user", text: text.trim() });
+          currentData.mentor.push({ role: "ai", text: mentorReply(text.trim()) });
+          saveUserData();
+          renderMentor();
+          const cb = document.getElementById("chatBox");
+          if (cb) cb.scrollTop = cb.scrollHeight;
+        };
+        document.getElementById("chatForm").onsubmit = (e) => { e.preventDefault(); send(document.getElementById("chatInput").value); };
+        viewRoot.querySelectorAll("[data-qp]").forEach((b) => b.onclick = () => send(b.dataset.qp));
+      }
+
+      // ---------- 07 Knowledge Base ----------
+      let syllabusFilter = "All";
+      function renderSyllabus() {
+        const filters = ["All", "Class 11", "Class 12", "JEE Adv Exclusive"];
+        const tagClass = (t) => t === "JEE Adv Exclusive" ? "err" : t === "Class 12" ? "ok" : "";
+        const totalShown = Object.values(SYLLABUS).reduce((acc, list) => acc + list.filter((x) => syllabusFilter === "All" || x[3] === syllabusFilter).length, 0);
+        viewRoot.innerHTML = `
+          <div class="page-head">
+            <div><span class="eyebrow">07 / Academic Knowledge Base</span><h2>PCM <em>syllabus</em> map.</h2><p>Showing ${totalShown} chapter(s) across Class 11, Class 12 &amp; JEE Advanced extended/exclusive scope. Verify against current official NTA/IIT brochures.</p></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${filters.map((f) => `<button class="btn btn-sm ${syllabusFilter === f ? "btn-primary" : ""}" data-sf="${f}" type="button">${f}</button>`).join("")}
+            </div>
+          </div>
+          ${Object.entries(SYLLABUS).map(([subj, list]) => {
+            const items = list.filter((x) => syllabusFilter === "All" || x[3] === syllabusFilter);
+            if (!items.length) return "";
+            return `<h3 style="margin:24px 0 12px;font-size:18px;letter-spacing:-0.02em;">${subj} <span class="mono" style="font-size:11px;color:var(--muted);">(${items.length})</span></h3>
+            <div class="grid-3">${items.map(([name, formula, pitfall, tag]) => `
+              <div class="card" style="padding:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div style="font-weight:600;font-size:14px;">${esc(name)}</div>
+                  <span class="badge ${tagClass(tag)}" style="font-size:9px;flex-shrink:0;">${esc(tag)}</span>
+                </div>
+                <div class="mono" style="font-size:11px;color:var(--accent);margin:8px 0 6px;">${esc(formula)}</div>
+                <div style="font-size:12px;color:var(--muted);">Pitfall: ${esc(pitfall)}</div>
+              </div>`).join("")}</div>`;
+          }).join("")}`;
+        viewRoot.querySelectorAll("[data-sf]").forEach((b) => b.onclick = () => { syllabusFilter = b.dataset.sf; renderSyllabus(); });
+      }
+
+      // ---------- 08 Settings & Data ----------
+      function renderSettings() {
+        const p = currentData.profile;
+        const cfg = getCloudConfig();
+        viewRoot.innerHTML = `
+          <div class="page-head"><div><span class="eyebrow">08 / Settings &amp; Cloud Sync</span><h2>Profile &amp; <em>sync</em>.</h2><p>Connect Supabase or FastAPI so your email account syncs online across every device.</p></div></div>
+          <div class="grid-2" style="margin-bottom:16px;">
+            <form class="card" id="cloudForm">
+              <div class="label">Online Email &amp; Cross-Device Sync</div>
+              <div class="field"><label class="label">Provider</label><select class="select" id="cfProv"><option value="local" ${cfg.provider === "local" ? "selected" : ""}>Local Only (no cross-device sync)</option><option value="supabase" ${cfg.provider === "supabase" ? "selected" : ""}>Supabase Cloud</option><option value="fastapi" ${cfg.provider === "fastapi" ? "selected" : ""}>Cloudflare D1 / FastAPI Cloud (default)</option></select></div>
+              <div class="field"><label class="label">Supabase Project URL</label><input class="input mono" id="cfSupaUrl" value="${esc(cfg.supabaseUrl)}" placeholder="https://xxxx.supabase.co" /></div>
+              <div class="field"><label class="label">Supabase Public Anon Key</label><input class="input mono" id="cfSupaKey" value="${esc(cfg.supabaseAnonKey)}" placeholder="eyJ..." /></div>
+              <div class="field"><label class="label">FastAPI Base URL</label><input class="input mono" id="cfFastUrl" value="${esc(cfg.fastapiUrl)}" placeholder="https://jee-api.onrender.com/api/v1" /></div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="btn btn-primary btn-sm" type="submit">Save Config</button>
+                <button class="btn btn-sm" id="syncNowBtn" type="button">Sync Now ↻</button>
+              </div>
+              <div class="notice" style="margin:12px 0 0;">To enable online sync for <strong>all visitors</strong> on <code>thehsiddarth.com</code>, set your keys in <code>cloud-config.js</code> and run <code>supabase/schema.sql</code> in Supabase.</div>
+            </form>
+            <form class="card" id="profForm">
+              <div class="label">Study Profile</div>
+              <div class="field"><label class="label">Target Exam</label><select class="select" id="pfExam"><option value="jee_main" ${p.targetExam === "jee_main" ? "selected" : ""}>JEE Main</option><option value="jee_advanced" ${p.targetExam === "jee_advanced" ? "selected" : ""}>JEE Advanced</option><option value="both" ${p.targetExam === "both" ? "selected" : ""}>Both</option></select></div>
+              <div class="field"><label class="label">Preparation Stage</label><select class="select" id="pfStage"><option value="class_11" ${p.stage === "class_11" ? "selected" : ""}>Class 11</option><option value="class_12" ${p.stage === "class_12" ? "selected" : ""}>Class 12</option><option value="dropper" ${p.stage === "dropper" ? "selected" : ""}>Dropper</option></select></div>
+              <div class="field"><label class="label">Daily Study Hours</label><input class="input mono" id="pfHrs" type="number" min="0.5" max="16" step="0.5" value="${esc(p.dailyHours)}" /></div>
+              <div class="field"><label class="label">Goals</label><input class="input" id="pfGoals" value="${esc(p.goals)}" placeholder="e.g. Master Electrostatics & Integration" /></div>
+              <button class="btn btn-primary btn-sm" type="submit">Save Profile</button>
+            </form>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="label">Zero-Server Portable Encrypted Sync (No Supabase Needed)</div>
+            <p style="font-size:13px;color:var(--muted);margin:0 0 12px;">Move your account &amp; study data between phone, tablet, and laptop using an <strong>AES-GCM-256 encrypted</strong> link or <code>.jeesync</code> file locked with a passphrase you choose. Never touches a third-party server.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input class="input mono" id="syncPassInput" type="password" placeholder="Sync passphrase (min 8 chars)" style="max-width:260px;" />
+              <button class="btn btn-primary btn-sm" id="copySyncLinkBtn" type="button">Copy Sync Link</button>
+              <button class="btn btn-sm" id="dlSyncFileBtn" type="button">Download .jeesync</button>
+              <label class="btn btn-sm" style="cursor:pointer;">Import .jeesync<input id="importSyncFileInput" type="file" accept=".jeesync,.json" class="hidden" /></label>
+            </div>
+            <div id="portableSyncStatus" class="mono" style="font-size:11.5px;color:var(--muted);margin-top:10px;"></div>
+          </div>
+          <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+            <div><div class="label" style="margin-bottom:4px;">Data Control</div><p style="font-size:13px;color:var(--muted);margin:0;">Export your real study history as JSON or erase local browser data.</p></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="exportBtn" type="button">Export JSON</button>
+              <button class="btn btn-danger btn-sm" id="deleteBtn" type="button">Delete Local Data</button>
+            </div>
+          </div>`;
+
+        const deriveAesKey = async (passphrase, saltBytes) => {
+          const enc = new TextEncoder();
+          const baseKey = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+          return crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: saltBytes, iterations: 120000, hash: "SHA-256" },
+            baseKey,
+            { name: "AES-GCM", length: 256 },
+            false,
+            ["encrypt", "decrypt"]
+          );
+        };
+        const toB64Url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const fromB64Url = (str) => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+        const encryptBundle = async (passphrase) => {
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const key = await deriveAesKey(passphrase, salt);
+          const payload = JSON.stringify({ v: 1, email: currentEmail, data: currentData, user: loadUsers()[currentEmail] || null, exportedAt: Date.now() });
+          const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(payload)));
+          return JSON.stringify({ jeeSync: 1, s: toB64Url(salt), iv: toB64Url(iv), ct: toB64Url(cipher) });
+        };
+
+        document.getElementById("copySyncLinkBtn").onclick = async () => {
+          const st = document.getElementById("portableSyncStatus");
+          const pass = document.getElementById("syncPassInput").value;
+          if (pass.length < 8) { st.textContent = "Enter a passphrase of at least 8 characters."; return; }
+          try {
+            const packed = await encryptBundle(pass);
+            const url = `${location.origin}${location.pathname}#sync=${encodeURIComponent(toB64Url(new TextEncoder().encode(packed)))}`;
+            if (url.length > 32000) {
+              st.textContent = "History is too large for a URL link — use 'Download .jeesync' instead.";
+              return;
+            }
+            await navigator.clipboard.writeText(url);
+            st.style.color = "var(--accent)";
+            st.textContent = "Encrypted sync link copied! Open it on your other device and enter the same passphrase.";
+          } catch (err) {
+            st.style.color = "var(--danger)";
+            st.textContent = "Could not copy link: " + err.message;
+          }
+        };
+
+        document.getElementById("dlSyncFileBtn").onclick = async () => {
+          const st = document.getElementById("portableSyncStatus");
+          const pass = document.getElementById("syncPassInput").value;
+          if (pass.length < 8) { st.textContent = "Enter a passphrase of at least 8 characters."; return; }
+          const packed = await encryptBundle(pass);
+          const blob = new Blob([packed], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `jee-sync-${currentEmail.replace(/[^a-z0-9]/gi, "_")}.jeesync`;
+          a.click();
+          st.style.color = "var(--accent)";
+          st.textContent = "Encrypted .jeesync file downloaded.";
+        };
+
+        document.getElementById("importSyncFileInput").onchange = async (e) => {
+          const st = document.getElementById("portableSyncStatus");
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const pass = document.getElementById("syncPassInput").value || prompt("Enter the passphrase used to encrypt this .jeesync file:") || "";
+          if (!pass) return;
+          try {
+            const env = JSON.parse(await file.text());
+            if (!env.jeeSync || !env.s || !env.iv || !env.ct) throw new Error("Invalid .jeesync file.");
+            const key = await deriveAesKey(pass, fromB64Url(env.s));
+            const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64Url(env.iv) }, key, fromB64Url(env.ct));
+            const decoded = JSON.parse(new TextDecoder().decode(plain));
+            if (decoded.user && decoded.email) {
+              const users = loadUsers();
+              users[decoded.email] = decoded.user;
+              saveUsers(users);
+            }
+            currentData = { ...emptyUserData(), ...(decoded.data || {}) };
+            saveUserData();
+            st.style.color = "var(--accent)";
+            st.textContent = `Imported encrypted sync data for ${decoded.email} (${currentData.attempts.length} attempt(s)).`;
+          } catch {
+            st.style.color = "var(--danger)";
+            st.textContent = "Decryption failed — check your passphrase or file.";
+          }
+        };
+        document.getElementById("cloudForm").onsubmit = (e) => {
+          e.preventDefault();
+          localStorage.setItem(CLOUD_OVERRIDE_KEY, JSON.stringify({
+            provider: document.getElementById("cfProv").value,
+            supabaseUrl: document.getElementById("cfSupaUrl").value.trim(),
+            supabaseAnonKey: document.getElementById("cfSupaKey").value.trim(),
+            fastapiUrl: document.getElementById("cfFastUrl").value.trim(),
+          }));
+          alert("Cloud sync configuration saved. Sign out and sign back in to authenticate against your cloud provider.");
+        };
+        document.getElementById("syncNowBtn").onclick = async () => {
+          await pushCloudStateNow();
+          alert("Sync attempt finished — check the status indicator in the top bar.");
+        };
+        document.getElementById("profForm").onsubmit = (e) => {
+          e.preventDefault();
+          currentData.profile = {
+            targetExam: document.getElementById("pfExam").value,
+            stage: document.getElementById("pfStage").value,
+            dailyHours: Number(document.getElementById("pfHrs").value) || 3,
+            goals: document.getElementById("pfGoals").value.trim(),
+          };
+          saveUserData();
+          alert("Profile saved.");
+        };
+        document.getElementById("exportBtn").onclick = () => {
+          const blob = new Blob([JSON.stringify({ email: currentEmail, ...currentData }, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "jee-intelligence-export.json";
+          a.click();
+        };
+        document.getElementById("deleteBtn").onclick = () => {
+          if (!confirm("Permanently delete your local account and cached study records on this device?")) return;
+          const users = loadUsers();
+          delete users[currentEmail];
+          saveUsers(users);
+          localStorage.removeItem(DATA_PREFIX + currentEmail);
+          localStorage.removeItem(SESSION_KEY);
+          saveCloudSession(null);
+          location.reload();
+        };
+      }
+
+      // ---------- Boot ----------
+      async function tryImportHashSync() {
+        const hash = location.hash || "";
+        if (!hash.startsWith("#sync=")) return false;
+        const raw = decodeURIComponent(hash.slice(6));
+        const pass = prompt("Encrypted JEE Intelligence sync link detected. Enter your sync passphrase to restore your account & study data on this device:");
+        if (!pass) return false;
+        try {
+          const fromB64Url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+          const env = JSON.parse(new TextDecoder().decode(fromB64Url(raw)));
+          const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+          const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: fromB64Url(env.s), iterations: 120000, hash: "SHA-256" }, baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+          const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64Url(env.iv) }, key, fromB64Url(env.ct));
+          const decoded = JSON.parse(new TextDecoder().decode(plain));
+          if (decoded.user && decoded.email) {
+            const users = loadUsers();
+            users[decoded.email] = decoded.user;
+            saveUsers(users);
+          }
+          if (decoded.email && decoded.data) {
+            localStorage.setItem(DATA_PREFIX + decoded.email, JSON.stringify({ ...emptyUserData(), ...decoded.data }));
+            history.replaceState(null, "", location.pathname);
+            await enterApp(decoded.email, decoded.user?.name || "", false);
+            return true;
+          }
+        } catch {
+          setAuthNotice("Could not decrypt sync link — verify the passphrase and try again.", "err");
+        }
+        return false;
+      }
+
+      tryImportHashSync().then((restored) => {
+        if (restored) return;
+        const bootCloud = loadCloudSession();
+        const bootCfg = getCloudConfig();
+        if (bootCfg.provider !== "local" && bootCloud && bootCloud.provider === bootCfg.provider && bootCloud.email) {
+          enterApp(bootCloud.email, bootCloud.name || "", true);
+        } else if (currentEmail && loadUsers()[currentEmail]) {
+          enterApp(currentEmail, "", false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

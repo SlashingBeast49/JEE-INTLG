@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: jee-intelligence-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt && pip install "psycopg[binary]>=3.2.0"
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: AI_DEFAULT_PROVIDER
+        value: fallback
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jee-intelligence-db
+          property: connectionString
+
+databases:
+  - name: jee-intelligence-db
+    databaseName: jee_intelligence
+    user: jee_user
+    plan: free
