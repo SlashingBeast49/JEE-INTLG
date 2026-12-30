@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "app.html"
+      - "admin.html"
       - "cloud-config.js"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -32,6 +33,7 @@ jobs:
           mkdir -p _site
           cp index.html _site/index.html
           cp app.html _site/app.html
+          cp admin.html _site/admin.html
           cp cloud-config.js _site/cloud-config.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

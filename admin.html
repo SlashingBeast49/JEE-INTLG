@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEE Intelligence — Admin Console</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#111311" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111311;
+      --surface: #171a17;
+      --surface-2: #1d211d;
+      --text: #f2f1eb;
+      --muted: #a8aca2;
+      --line: #343a34;
+      --accent: #b8f36a;
+      --accent-2: #d8ff9c;
+      --warm: #f0e5c8;
+      --danger: #f08a7a;
+      --amber: #f2c96b;
+      --cyan: #82e2dc;
+      --radius: 16px;
+      --mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f3f2ec; --surface: #ffffff; --surface-2: #e9e9e2; --text: #151713;
+      --muted: #656a61; --line: #d5d7cd; --accent: #386b13; --accent-2: #274e0e;
+      --warm: #292c27; --danger: #b42318; --amber: #9a6700; --cyan: #0b6e68;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; min-height: 100dvh; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0.045; z-index: 5;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+    }
+    .mono { font-family: var(--mono); }
+    .hidden { display: none !important; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #11150e; border-color: var(--accent); }
+    .btn-danger { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); }
+    .btn-sm { padding: 6px 12px; font-size: 11.5px; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: inline-grid; place-items: center; }
+
+    .label { display: block; font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .input, .select, .textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--line);
+      border-radius: 10px; padding: 10px 12px; font-size: 13.5px; outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { font-family: var(--mono); font-size: 12px; min-height: 220px; resize: vertical; line-height: 1.5; }
+    .field { margin-bottom: 13px; }
+    .notice { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .notice.err { border-color: var(--danger); color: var(--danger); }
+    .notice.ok { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+
+    /* Auth */
+    .auth-wrap { position: relative; z-index: 10; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+    .auth-card { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: 10px 12px 0 var(--surface-2); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--amber); display: grid; place-items: center; font: 500 10px var(--mono); color: var(--amber); }
+
+    /* Shell */
+    .shell { position: relative; z-index: 10; min-height: 100dvh; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 24px; background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
+    }
+    .content { max-width: 1200px; width: 100%; margin: 0 auto; padding: 26px 24px 64px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .kpi-label { font: 500 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .kpi-val { font: 500 28px var(--mono); margin: 8px 0 2px; }
+    .badge { display: inline-block; font: 500 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .badge.admin { border-color: var(--amber); color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, transparent); }
+    .badge.ok { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); }
+    .badge.err { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font: 500 10.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    tr:hover td { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+
+    .layout-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr); gap: 18px; align-items: start; }
+    .table-wrap { overflow-x: auto; }
+
+    @media (max-width: 980px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .layout-split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr; }
+      .content { padding: 18px 14px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ADMIN LOGIN GATE -->
+  <div id="adminAuthView" class="auth-wrap">
+    <div class="auth-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div class="brand">
+          <span class="brand-mark">AD</span>
+          <span>admin console</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="index.html" class="mono" style="font-size:11px;color:var(--muted);">← home</a>
+          <button class="icon-btn" id="themeBtn1" type="button" title="Toggle theme">◐</button>
+        </div>
+      </div>
+
+      <h1 style="font-size:28px;letter-spacing:-0.04em;margin:0 0 6px;line-height:1.05;">Restricted <em style="font-family:var(--serif);font-weight:400;color:var(--amber);">admin</em> access.</h1>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 18px;">Administrator accounts can only sign in here. Student accounts are rejected server-side.</p>
+
+      <div id="adminNotice" class="notice">Authenticates directly against Cloudflare Worker + D1 RBAC (<code>/auth/admin-signin</code>).</div>
+
+      <form id="adminLoginForm">
+        <div class="field">
+          <label class="label" for="adEmail">Administrator Email</label>
+          <input class="input mono" id="adEmail" type="email" required placeholder="admin@thehsiddarth.com" />
+        </div>
+        <div class="field">
+          <label class="label" for="adPass">Password</label>
+          <div style="position:relative;">
+            <input class="input mono" id="adPass" type="password" required placeholder="Enter admin password" style="padding-right:58px;" />
+            <button type="button" id="toggleAdPass" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font:500 10.5px var(--mono);text-transform:uppercase;">show</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="adSubmitBtn" type="submit" style="width:100%;">Sign In as Administrator →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN CONSOLE -->
+  <div id="adminConsoleView" class="shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">AD</span>
+        <span>jee intelligence <span style="color:var(--amber);font-weight:500;">// admin</span></span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <span class="mono" style="font-size:11.5px;color:var(--muted);" id="adWho"></span>
+        <button class="btn btn-sm" id="refreshBtn" type="button">Refresh ↻</button>
+        <button class="btn btn-sm" id="openCreateBtn" type="button">+ New User</button>
+        <button class="btn btn-sm btn-danger" id="adSignOutBtn" type="button">Sign Out</button>
+        <button class="icon-btn" id="themeBtn2" type="button">◐</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="grid-4" id="kpiGrid"></div>
+
+      <div id="createUserCard" class="card hidden" style="margin-bottom:18px;border-color:var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="label" style="margin:0;color:var(--accent);">Create New Account</span>
+          <button class="btn btn-sm" id="closeCreateBtn" type="button">Close</button>
+        </div>
+        <form id="createUserForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end;">
+          <div><label class="label">Full Name</label><input class="input" id="nuName" required /></div>
+          <div><label class="label">Email</label><input class="input mono" id="nuEmail" type="email" required /></div>
+          <div><label class="label">Password (min 8)</label><input class="input mono" id="nuPass" required minlength="8" /></div>
+          <div><label class="label">Role</label><select class="select" id="nuRole"><option value="student">student</option><option value="admin">admin</option></select></div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:12px;padding-bottom:10px;"><input id="nuVer" type="checkbox" checked /> Verified</label>
+          <button class="btn btn-primary" type="submit">Create Account</button>
+        </form>
+      </div>
+
+      <div id="globalNotice" class="notice hidden"></div>
+
+      <div class="layout-split">
+        <!-- Users Table -->
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+            <div>
+              <div class="label" style="margin:0;">All Accounts (Cloudflare D1)</div>
+              <div style="font-size:12px;color:var(--muted);">Click any user to inspect &amp; modify everything.</div>
+            </div>
+            <input class="input mono" id="searchUsers" placeholder="Filter email or name..." style="max-width:230px;padding:7px 11px;font-size:12px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Attempts</th>
+                  <th>Mistakes</th>
+                  <th>Sessions</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- User Editor -->
+        <div class="card" id="editorPanel">
+          <div class="label">User Inspector &amp; Full Editor</div>
+          <p style="font-size:13px;color:var(--muted);margin:0;">Select a user from the table to edit their profile, email, role, verification status, password, active sessions, or full synced workspace JSON.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="cloud-config.js"></script>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const applyTheme = (t) => { if (t === "light") root.setAttribute("data-theme", "light"); else root.removeAttribute("data-theme"); };
+      applyTheme(localStorage.getItem("ji_theme") || "dark");
+      const toggleTheme = () => {
+        const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+        localStorage.setItem("ji_theme", next);
+        applyTheme(next);
+      };
+      document.getElementById("themeBtn1").onclick = toggleTheme;
+      document.getElementById("themeBtn2").onclick = toggleTheme;
+
+      const ADMIN_SESSION_KEY = "ji_admin_session_v1";
+      const API_BASE = ((window.JEE_CLOUD_CONFIG && window.JEE_CLOUD_CONFIG.fastapiUrl) || "https://jee-intelligence-api.thehsiddarth.workers.dev/api/v1").replace(/\/+$/, "");
+
+      const loadSess = () => { try { return JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || "null"); } catch { return null; } };
+      const saveSess = (s) => { if (s) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(ADMIN_SESSION_KEY); };
+      const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+      async function api(path, opts = {}) {
+        const sess = loadSess();
+        const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+        if (sess?.accessToken) headers["Authorization"] = `Bearer ${sess.accessToken}`;
+        const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.detail || `Request failed (${res.status})`);
+        return data;
+      }
+
+      const showGlobal = (msg, kind = "ok") => {
+        const el = document.getElementById("globalNotice");
+        el.className = `notice ${kind}`;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        setTimeout(() => el.classList.add("hidden"), 4500);
+      };
+
+      const adminNotice = document.getElementById("adminNotice");
+      const setAdNotice = (msg, kind = "") => { adminNotice.className = `notice ${kind}`; adminNotice.textContent = msg; };
+
+      document.getElementById("toggleAdPass").onclick = (e) => {
+        const inp = document.getElementById("adPass");
+        const showing = inp.type === "text";
+        inp.type = showing ? "password" : "text";
+        e.target.textContent = showing ? "show" : "hide";
+      };
+
+      document.getElementById("adminLoginForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("adEmail").value.trim().toLowerCase();
+        const password = document.getElementById("adPass").value;
+        const btn = document.getElementById("adSubmitBtn");
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+        try {
+          const data = await api("/auth/admin-signin", {
+            method: "POST",
+            body: JSON.stringify({ email, password }),
+          });
+          saveSess({ accessToken: data.access_token, user: data.user });
+          await enterConsole();
+        } catch (err) {
+          setAdNotice(err.message || "Admin sign in failed.", "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In as Administrator →";
+        }
+      };
+
+      document.getElementById("adSignOutBtn").onclick = async () => {
+        try { await api("/auth/signout", { method: "POST" }); } catch {}
+        saveSess(null);
+        document.getElementById("adminConsoleView").classList.add("hidden");
+        document.getElementById("adminAuthView").classList.remove("hidden");
+      };
+
+      document.getElementById("openCreateBtn").onclick = () => document.getElementById("createUserCard").classList.remove("hidden");
+      document.getElementById("closeCreateBtn").onclick = () => document.getElementById("createUserCard").classList.add("hidden");
+      document.getElementById("refreshBtn").onclick = () => loadDashboard();
+
+      document.getElementById("createUserForm").onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await api("/admin/users", {
+            method: "POST",
+            body: JSON.stringify({
+              full_name: document.getElementById("nuName").value.trim(),
+              email: document.getElementById("nuEmail").value.trim().toLowerCase(),
+              password: document.getElementById("nuPass").value,
+              role: document.getElementById("nuRole").value,
+              email_verified: document.getElementById("nuVer").checked,
+            }),
+          });
+          e.target.reset();
+          document.getElementById("createUserCard").classList.add("hidden");
+          showGlobal("New account created.", "ok");
+          await loadDashboard();
+        } catch (err) {
+          showGlobal(err.message, "err");
+        }
+      };
+
+      let allUsers = [];
+      let selectedId = "";
+
+      function renderUsersTable() {
+        const q = (document.getElementById("searchUsers").value || "").trim().toLowerCase();
+        const filtered = allUsers.filter((u) => !q || u.email.toLowerCase().includes(q) || u.full_name.toLowerCase().includes(q));
+        const tbody = document.getElementById("usersTbody");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No matching accounts.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = filtered.map((u) => `
+          <tr>
+            <td>
+              <div style="font-weight:600;">${esc(u.full_name)}</div>
+              <div class="mono" style="font-size:11px;color:var(--muted);">${esc(u.email)}</div>
+            </td>
+            <td>
+              <span class="badge ${u.role === "admin" ? "admin" : ""}">${esc(u.role)}</span>
+              ${u.email_verified ? `<span class="badge ok" style="margin-left:4px;">ver</span>` : ""}
+            </td>
+            <td class="mono">${u.attempts_count}</td>
+            <td class="mono">${u.mistakes_count}</td>
+            <td class="mono">${u.active_sessions}</td>
+            <td style="text-align:right;"><button class="btn btn-sm" data-manage="${esc(u.id)}" type="button">Edit</button></td>
+          </tr>`).join("");
+        tbody.querySelectorAll("[data-manage]").forEach((b) => b.onclick = () => openEditor(b.dataset.manage));
+      }
+
+      document.getElementById("searchUsers").addEventListener("input", renderUsersTable);
+
+      async function openEditor(userId) {
+        selectedId = userId;
+        const panel = document.getElementById("editorPanel");
+        panel.innerHTML = `<div class="label">Loading user...</div>`;
+        try {
+          const u = await api(`/admin/users/${encodeURIComponent(userId)}`);
+          const isSelf = u.id === loadSess()?.user?.id;
+          panel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div class="label" style="margin:0;color:var(--accent);">Editing ${esc(u.email)}</div>
+              ${isSelf ? `<span class="badge admin">your admin</span>` : ""}
+            </div>
+            <form id="editUserForm">
+              <div class="field"><label class="label">Full Name</label><input class="input" id="edName" value="${esc(u.full_name)}" required /></div>
+              <div class="field"><label class="label">Email</label><input class="input mono" id="edEmail" type="email" value="${esc(u.email)}" required /></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field"><label class="label">Role</label><select class="select" id="edRole" ${isSelf ? "disabled" : ""}><option value="student" ${u.role === "student" ? "selected" : ""}>student</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option></select></div>
+                <div class="field" style="display:flex;align-items:flex-end;padding-bottom:10px;"><label style="display:flex;gap:8px;align-items:center;font-size:12.5px;"><input id="edVer" type="checkbox" ${u.email_verified ? "checked" : ""} /> Email verified</label></div>
+              </div>
+              <div class="field"><label class="label">Reset Password (leave blank to keep current)</label><input class="input mono" id="edNewPass" type="text" placeholder="Optional new password (min 8 chars)" /></div>
+              <button class="btn btn-primary btn-sm" type="submit" style="width:100%;">Save Account Changes</button>
+            </form>
+
+            <div style="border-top:1px solid var(--line);margin:18px 0;padding-top:16px;">
+              <div class="label">Synced Workspace JSON (attempts, mistakes, solutions, mentor, profile)</div>
+              <textarea class="textarea" id="edWorkspace">${esc(JSON.stringify(u.workspace_json || {}, null, 2))}</textarea>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="saveWsBtn" type="button">Overwrite Workspace Data</button>
+                <button class="btn btn-sm" id="clearWsBtn" type="button">Reset Workspace to Empty</button>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="revokeUserBtn" type="button">Force Sign Out All Devices</button>
+              ${isSelf ? "" : `<button class="btn btn-danger btn-sm" id="delUserBtn" type="button">Delete Account Permanently</button>`}
+            </div>`;
+
+          document.getElementById("editUserForm").onsubmit = async (ev) => {
+            ev.preventDefault();
+            try {
+              const payload = {
+                full_name: document.getElementById("edName").value.trim(),
+                email: document.getElementById("edEmail").value.trim().toLowerCase(),
+                role: document.getElementById("edRole").value,
+                email_verified: document.getElementById("edVer").checked,
+              };
+              const np = document.getElementById("edNewPass").value;
+              if (np) payload.new_password = np;
+              await api(`/admin/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: JSON.stringify(payload) });
+              showGlobal(`Updated ${payload.email}${np ? " (password reset & sessions revoked)" : ""}.`, "ok");
+              await loadDashboard();
+              await openEditor(userId);
+            } catch (err) {
+              showGlobal(err.message, "err");
+            }
+          };
+
+          document.getElementById("saveWsBtn").onclick = async () => {
+            let obj;
+            try { obj = JSON.parse(document.getElementById("edWorkspace").value); } catch { return showGlobal("Invalid JSON syntax.", "err"); }
+            try {
+              await api(`/admin/users/${encodeURIComponent(userId)}/workspace`, { method: "PUT", body: JSON.stringify({ workspace_json: obj }) });
+              showGlobal("User workspace overwritten in D1.", "ok");
+              await loadDashboard();
+            } catch (err) {
+              showGlobal(err.message, "err");
+            }
+          };
+
+          document.getElementById("clearWsBtn").onclick = () => {
+            document.getElementById("edWorkspace").value = JSON.stringify({ profile: { targetExam: "both", stage: "class_12", dailyHours: 3, goals: "" }, attempts: [], solutions: [], mistakes: [], mentor: [] }, null, 2);
+          };
+
+          document.getElementById("revokeUserBtn").onclick = async () => {
+            try {
+              await api(`/admin/users/${encodeURIComponent(userId)}/revoke-sessions`, { method: "POST" });
+              showGlobal("All active sessions revoked for this user.", "ok");
+              await loadDashboard();
+            } catch (err) {
+              showGlobal(err.message, "err");
+            }
+          };
+
+          const delBtn = document.getElementById("delUserBtn");
+          if (delBtn) delBtn.onclick = async () => {
+            if (!confirm(`Permanently delete ${u.email} and ALL their study data?`)) return;
+            try {
+              await api(`/admin/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
+              showGlobal(`Deleted ${u.email}.`, "ok");
+              panel.innerHTML = `<div class="label">User Inspector</div><p style="font-size:13px;color:var(--muted);">Account deleted. Select another user.</p>`;
+              selectedId = "";
+              await loadDashboard();
+            } catch (err) {
+              showGlobal(err.message, "err");
+            }
+          };
+        } catch (err) {
+          panel.innerHTML = `<div class="notice err">${esc(err.message)}</div>`;
+        }
+      }
+
+      async function loadDashboard() {
+        try {
+          const [ov, users] = await Promise.all([api("/admin/overview"), api("/admin/users")]);
+          document.getElementById("kpiGrid").innerHTML = `
+            <div class="card"><div class="kpi-label">Total Accounts</div><div class="kpi-val">${ov.total_users}</div><div class="mono" style="font-size:11px;color:var(--muted)">${ov.total_students} student · ${ov.total_admins} admin</div></div>
+            <div class="card"><div class="kpi-label">Active Sessions</div><div class="kpi-val" style="color:var(--accent)">${ov.active_sessions}</div><div class="mono" style="font-size:11px;color:var(--muted)">non-revoked tokens</div></div>
+            <div class="card"><div class="kpi-label">Total Attempts</div><div class="kpi-val">${ov.total_attempts}</div><div class="mono" style="font-size:11px;color:var(--muted)">${ov.total_solutions} solutions</div></div>
+            <div class="card"><div class="kpi-label">Logged Mistakes</div><div class="kpi-val" style="color:var(--amber)">${ov.total_mistakes}</div><div class="mono" style="font-size:11px;color:var(--muted)">across all accounts</div></div>`;
+          allUsers = users;
+          renderUsersTable();
+        } catch (err) {
+          if (/401|403|Authentication|Administrator/i.test(err.message)) {
+            saveSess(null);
+            document.getElementById("adminConsoleView").classList.add("hidden");
+            document.getElementById("adminAuthView").classList.remove("hidden");
+            setAdNotice("Session expired or unauthorized. Please sign in again.", "err");
+          } else {
+            showGlobal(err.message, "err");
+          }
+        }
+      }
+
+      async function enterConsole() {
+        const sess = loadSess();
+        document.getElementById("adWho").textContent = sess?.user?.email || "";
+        document.getElementById("adminAuthView").classList.add("hidden");
+        document.getElementById("adminConsoleView").classList.remove("hidden");
+        await loadDashboard();
+      }
+
+      // Boot check
+      const existing = loadSess();
+      if (existing?.accessToken) {
+        api("/auth/me")
+          .then((me) => {
+            if (me.role !== "admin") throw new Error("Not admin");
+            saveSess({ ...existing, user: me });
+            enterConsole();
+          })
+          .catch(() => saveSess(null));
+      }
+    })();
+  </script>
+</body>
+</html>

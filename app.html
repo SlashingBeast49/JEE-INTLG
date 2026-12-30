@@ -328,9 +328,12 @@
         </div>
         <div class="field">
           <label class="label" for="siPass">Password</label>
-          <input class="input" id="siPass" type="password" required placeholder="Enter your password" />
+          <div style="position:relative;">
+            <input class="input mono" id="siPass" type="password" required placeholder="Enter your password" style="padding-right:58px;" />
+            <button type="button" id="toggleSiPass" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font:500 10.5px var(--mono);text-transform:uppercase;">show</button>
+          </div>
         </div>
-        <button class="btn btn-primary" style="width:100%;" type="submit">Sign In to Workspace →</button>
+        <button class="btn btn-primary" id="siSubmitBtn" style="width:100%;" type="submit">Sign In to Workspace →</button>
         <p style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 0;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">
           <button type="button" id="forgotBtn" style="background:none;border:0;color:var(--accent);cursor:pointer;font-family:var(--mono);font-size:11.5px;">Forgot password?</button>
           <button type="button" id="toggleCloudAuthBtn" style="background:none;border:0;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:11.5px;text-decoration:underline;">Cloud sync settings</button>
@@ -563,11 +566,14 @@
         const fileCfg = window.JEE_CLOUD_CONFIG || {};
         let over = {};
         try { over = JSON.parse(localStorage.getItem(CLOUD_OVERRIDE_KEY) || "{}"); } catch {}
+        // If cloud-config.js now provides a live API URL, don't let a stale local-only override trap users offline
+        const fileHasCloud = (fileCfg.provider === "fastapi" && fileCfg.fastapiUrl) || (fileCfg.provider === "supabase" && fileCfg.supabaseUrl && fileCfg.supabaseAnonKey);
+        const effectiveOver = (over.provider === "local" && fileHasCloud) ? {} : over;
         const merged = {
-          provider: over.provider || fileCfg.provider || "local",
-          supabaseUrl: (over.supabaseUrl ?? fileCfg.supabaseUrl ?? "").trim().replace(/\/+$/, ""),
-          supabaseAnonKey: (over.supabaseAnonKey ?? fileCfg.supabaseAnonKey ?? "").trim(),
-          fastapiUrl: (over.fastapiUrl ?? fileCfg.fastapiUrl ?? "").trim().replace(/\/+$/, ""),
+          provider: effectiveOver.provider || fileCfg.provider || "local",
+          supabaseUrl: (effectiveOver.supabaseUrl ?? fileCfg.supabaseUrl ?? "").trim().replace(/\/+$/, ""),
+          supabaseAnonKey: (effectiveOver.supabaseAnonKey ?? fileCfg.supabaseAnonKey ?? "").trim(),
+          fastapiUrl: (effectiveOver.fastapiUrl ?? fileCfg.fastapiUrl ?? "").trim().replace(/\/+$/, ""),
         };
         if (merged.provider === "supabase" && (!merged.supabaseUrl || !merged.supabaseAnonKey)) merged.provider = "local";
         if (merged.provider === "fastapi" && !merged.fastapiUrl) merged.provider = "local";
@@ -633,7 +639,13 @@
         const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
         if (session?.accessToken) headers["Authorization"] = `Bearer ${session.accessToken}`;
         if (session?.csrfToken) headers["X-CSRF-Token"] = session.csrfToken;
-        const res = await fetch(`${cfg.fastapiUrl}${path}`, { ...opts, headers, credentials: "include" });
+        // Bearer token works cleanly across thehsiddarth.com, github.io, localhost, and file:// without third-party cookie blocks
+        const isLocalOrigin = location.protocol === "file:" || location.origin === "null";
+        const res = await fetch(`${cfg.fastapiUrl}${path}`, {
+          ...opts,
+          headers,
+          ...(isLocalOrigin ? {} : { credentials: "omit" }),
+        });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data?.detail || `Request failed (${res.status})`);
         return data;
@@ -961,12 +973,22 @@
         enterApp(email, name, false);
       });
 
+      document.getElementById("toggleSiPass").addEventListener("click", (e) => {
+        const inp = document.getElementById("siPass");
+        const showing = inp.type === "text";
+        inp.type = showing ? "password" : "text";
+        e.target.textContent = showing ? "show" : "hide";
+      });
+
       signinForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const email = document.getElementById("siEmail").value.trim().toLowerCase();
         const pass = document.getElementById("siPass").value;
+        const btn = document.getElementById("siSubmitBtn");
         const cfg = getCloudConfig();
 
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
         try {
           if (cfg.provider === "supabase") {
             const data = await supaFetch("/auth/v1/token?grant_type=password", {
@@ -975,7 +997,7 @@
             });
             const name = data.user?.user_metadata?.full_name || email.split("@")[0];
             saveCloudSession({ provider: "supabase", userId: data.user.id, email: data.user.email, name, accessToken: data.access_token, refreshToken: data.refresh_token });
-            return enterApp(data.user.email, name, true);
+            return await enterApp(data.user.email, name, true);
           }
           if (cfg.provider === "fastapi") {
             const data = await fastapiFetch("/auth/signin", {
@@ -984,10 +1006,13 @@
             });
             const name = data.user?.full_name || email.split("@")[0];
             saveCloudSession({ provider: "fastapi", email: data.user.email, name, accessToken: data.access_token || "", csrfToken: data.csrf_token || "" });
-            return enterApp(data.user.email, name, true);
+            return await enterApp(data.user.email, name, true);
           }
         } catch (err) {
-          return setAuthNotice(err.message || "Cloud sign in failed.", "err");
+          return setAuthNotice(`${err.message || "Cloud sign in failed."} (API: ${cfg.fastapiUrl || cfg.supabaseUrl})`, "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In to Workspace →";
         }
 
         // Local-only fallback
